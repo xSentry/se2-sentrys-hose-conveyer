@@ -16,7 +16,6 @@
     <Compile Include="..\Core\*.cs" />
     <None Update="SentryHose.example.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\Launch Sentry Hose.cmd" Link="Launch Sentry Hose.cmd" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="MonoMod.RuntimeDetour" Version="25.3.3" />
     <Reference Include="$(GameDir)\VRage.Animation.Client.dll;$(GameDir)\NoAlloq.dll;$(GameDir)\Game2.Simulation.dll;$(GameDir)\Game2.Game.dll;$(GameDir)\Game2.Client.dll;$(GameDir)\VRage.Core.dll;$(GameDir)\VRage.Core.Game.dll;$(GameDir)\VRage.Game.dll;$(GameDir)\VRage.Game.Client.dll;$(GameDir)\VRage.Library.dll;$(GameDir)\VRage.DCS.dll;$(GameDir)\VRage.Input.dll;$(GameDir)\VRage.Multiplayer.dll;$(GameDir)\VRage.Physics.dll;$(GameDir)\VRage.Audio.dll;$(GameDir)\VRage.Render.dll;$(GameDir)\VRage.Client.dll;$(GameDir)\VRage.UI.Shared.dll;$(GameDir)\VRage.UI.dll;$(GameDir)\ReactiveUI.dll;$(GameDir)\Avalonia.Base.dll;$(GameDir)\Avalonia.Controls.dll" Private="false" />
   </ItemGroup>

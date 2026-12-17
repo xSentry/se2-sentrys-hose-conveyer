@@ -26,7 +26,7 @@ try {
     if($LASTEXITCODE){throw 'Retail API check failed'}
     $stage=New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString()))
     $target=New-Item -ItemType Directory -Path "$($stage.FullName)\$folder"
-    foreach($pattern in 'Mono.Cecil*.dll','MonoMod*.dll','SentryHose.dll','SentryHose.deps.json','Launch Sentry Hose.cmd','SentryHose.example.json','THIRD-PARTY-NOTICES.txt'){
+    foreach($pattern in 'Mono.Cecil*.dll','MonoMod*.dll','SentryHose.dll','SentryHose.deps.json','SentryHose.example.json','THIRD-PARTY-NOTICES.txt'){
         Copy-Item "$install\$pattern" $target.FullName
     }
     New-Item -ItemType Directory -Path "$($target.FullName)\Mods" |Out-Null
