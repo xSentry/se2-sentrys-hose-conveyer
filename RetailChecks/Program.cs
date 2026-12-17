@@ -13,7 +13,7 @@ var type=Assembly.LoadFrom(Path.Combine(args[0],"SentryHose.dll")).GetType("Sent
 using var plugin=(IDisposable)Activator.CreateInstance(type,new object[]{null});
 var hooks=(System.Collections.IList)type.GetField("hooks",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(plugin);
 Console.WriteLine("Hooks active: "+hooks.Count);
-if(hooks.Count!=21) Environment.ExitCode=1;
+if(hooks.Count!=24) Environment.ExitCode=1;
 var hint=type.GetField("terminalHint",BindingFlags.NonPublic|BindingFlags.Static)?.GetValue(null) as FieldInfo;
 if(hint?.FieldType.Name!="InteractionHintScreenViewModel" || hint.DeclaringType?.Name!="UseTerminalAction")
     throw new MissingFieldException("Cannot override the native inventory prompt");
@@ -33,6 +33,18 @@ var vec=frame.GetProperty("Origin").PropertyType;
 object V(double x,double y,double z)=>Activator.CreateInstance(vec,x,y,z);
 var blend=frame.GetMethod("Blend",BindingFlags.Static|BindingFlags.NonPublic);
 var ctor=frame.GetConstructors()[0];
+var packPose=ctor.Invoke(new object[]{V(0,0,0),V(1,0,0),V(0,1,0),V(0,0,1),1.5});
+var seatPack=type.GetMethod("BackpackSeat",BindingFlags.Static|BindingFlags.NonPublic);
+foreach(var (ms,offset,angle) in new[]{(240d,.125,-.52),(438d,0d,-.26),(514d,0d,0d),(900d,0d,0d)})
+{
+    var pose=seatPack.Invoke(null,new object[]{packPose,ms});
+    double Axis(string property,string axis) =>
+        (double)vec.GetField(axis).GetValue(frame.GetProperty(property).GetValue(pose));
+    if(Math.Abs(Axis("Origin","Y")-offset)>1e-6 ||
+       Math.Abs(Math.Atan2(Axis("Out","X"),Axis("Out","Z"))-angle)>1e-6)
+        throw new InvalidOperationException("Backpack seating or lock rotation changed");
+}
+Console.WriteLine("Backpack approach, screw motion and locked pose verified.");
 foreach(double size in new[]{.5,1.5}){
     var a=ctor.Invoke(new object[]{V(0,0,-3),V(1,0,0),V(0,1,0),V(0,0,1),size});
     var b=ctor.Invoke(new object[]{V(.2,-.2,-.6),V(1,0,0),V(0,0,1),V(0,-1,0),size});
