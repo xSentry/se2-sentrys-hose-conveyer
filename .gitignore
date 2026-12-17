@@ -1,0 +1,43 @@
+# Local builds and release packages
+bin/
+obj/
+/dist/
+/outputs/
+/artifacts/
+SentryHose.json
+*.local.props
+
+# VRAGE3 editor state. Workshop/Content includes required runtime caches.
+/Workshop/.hashescache
+/Workshop/.referencescache
+/Workshop/.startupblobscache
+
+# Blender and Python
+*.blend[0-9]*
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Test runs and temporary files
+/scratch/
+/temp/
+/tmp/
+/test-results/
+TestResults/
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+
+# Local tools and OS files
+/.claude/settings.local.json
+.idea/
+.vscode/
+.vs/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+.DS_Store

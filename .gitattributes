@@ -1,0 +1,16 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Preserve exact bytes for SDK hashes and packaged assets.
+Workshop/Assets/** -text !eol
+Workshop/Assets.meta -text !eol
+Workshop/Content/** -text !eol
+*.vrgproj -text !eol
+*.png binary !eol
+*.fbx binary !eol
+*.vrb binary !eol
+*.vrm binary !eol
+*.blend filter=lfs diff=lfs merge=lfs -text !eol
+*.dds filter=lfs diff=lfs merge=lfs -text !eol
+Workshop/Assets/SentryFinish_*.png filter=lfs diff=lfs merge=lfs -text !eol
