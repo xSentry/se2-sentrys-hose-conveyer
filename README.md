@@ -20,22 +20,21 @@ Both reels fit the same **0.5 m yellow hatch**, including a small side port on a
 
 **Sentry Hose 0.5.22** requires **Space Engineers 2 retail 4.1.1.97** on Windows in single-player. The plugin checks the game version at startup. SE2 loads the plugin DLL when the game starts. You enable the companion mod separately for each world.
 
-1. Back up your world and close SE2. Extract the entire release ZIP to a permanent folder. Keep the launcher, DLLs and `Mods\Sentry Hose` together. If you have the source code, [build the release](#develop-locally) first.
-2. Start Steam, then double-click **Launch Sentry Hose.cmd** each time you play. The launcher also loads Sentry’s Build Planner if it finds the sibling installation.
-3. Choose **Load**, select your world and click the **cube with a gear** above the Worlds column. In **Manage Mods**, move **Sentry Hose** from Available Mods to the active list, then load the world.
+The release ZIP includes both `SentryHose.dll` and the companion mod in `Mods\Sentry Hose`. No separate mod download is required.
+
+1. Back up your world and close SE2. Extract the entire ZIP to a permanent folder. Keep the DLLs and `Mods` folder together. If you have the source code, [build the release](#develop-locally) first.
+2. In Steam, open **Library → Space Engineers 2 → Properties → General → Launch Options**. Add this argument using the full path to your extracted DLL. Keep the quotes around the entire argument.
+
+   ```text
+   "-plugins:C:\SE2 Plugins\se2-sentry-hose-conveyer\SentryHose.dll"
+   ```
+
+   For multiple plugins, put all DLL paths in one quoted `-plugins:` argument, separated by semicolons. Only load plugins from sources you trust. They run code inside the game.
+
+3. Click **Play** in Steam. In SE2, choose **Load**, select your world and click the **cube with a gear** above the Worlds column. In **Manage Mods**, move **Sentry Hose** from Available Mods to the active list, then load the world.
 4. Press **G** and search for **Hose Connector** under **Movement → Parking**. Pin the shared tile. Tap **R** to change size or hold **R** to choose a color.
 
 In survival, each size follows the starting unlock of its stock connector. Both use construction components and electronic parts.
-
-### Launch from Steam instead
-
-To use Steam’s **Play** button, open **Library → Space Engineers 2 → Properties → General → Launch Options**. Add the following argument, replacing the example with the full path to your extracted DLL. Keep the quotes around the entire argument.
-
-```text
-"-plugins:C:\SE2 Plugins\se2-sentry-hose-conveyer\SentryHose.dll"
-```
-
-For multiple plugins, put all DLL paths in one quoted `-plugins:` argument, separated by semicolons. Only load plugins from sources you trust. They run code inside the game.
 
 **Check startup** by opening `%LOCALAPPDATA%\SentryHose.log`. Look for a new `Ready.` line with the current time. If there is no new entry, close SE2 and check the DLL path. If the plugin is ready but the mod is missing, check for `Mods\Sentry Hose\Content\definitionsets.vrb` in the folder containing the DLL and reopen Manage Mods.
 
@@ -68,7 +67,7 @@ Copy `SentryHose.example.json` to `SentryHose.json` beside the DLL. Choose disti
 
 Several reels can stay connected while you carry one end. Saves retain attached endpoints and per-reel rewind settings. Loose, carried and rewinding hoses return to the reel on reload. Check links after pasting a blueprint or loading distant grids. A receiver that loads late, loses power or falls outside the reel’s reach can leave the line stowed.
 
-**To uninstall**, remove the hose blocks from each affected world and save it while the plugin is still loaded. Disable Sentry Hose in Manage Mods, close SE2 and remove its DLL path from Steam Launch Options if you added it. Keep any other plugin paths.
+**To uninstall**, remove the hose blocks from each affected world and save it while the plugin is still loaded. Disable Sentry Hose in Manage Mods, close SE2 and remove the `-plugins:` argument from Steam Launch Options. If you use multiple plugins, remove only the Sentry Hose path and its adjoining semicolon.
 
 ## Develop locally
 
