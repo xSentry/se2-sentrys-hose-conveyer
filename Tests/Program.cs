@@ -7,8 +7,14 @@ static void Require(bool condition, string rule)
 }
 
 Require(Hose.SeatProgress(240)==0 && Hose.SeatProgress(388)==1, "axial seating interval");
-Require(Hose.LockRotation(362)==0 && Hose.LockRotation(438)==.26 &&
-    Hose.LockRotation(Hose.LockCompleteMs)==.52 && Hose.LockRotation(1000)==.52, "coupling twist and hold");
+Require(Hose.LockRotation(362)==0 && Hose.LockRotation(438)==-.26 &&
+    Hose.LockRotation(Hose.LockCompleteMs)==-.52 && Hose.LockRotation(1000)==-.52, "clockwise coupling twist and hold");
+foreach(int ms in new[]{0,240,362,395,438,514,900})
+{
+    double turn=Hose.LockRotation(ms);
+    Require(Hose.UnlockRotation(turn,0)==0 && Hose.UnlockRotation(turn,57)>=0 &&
+        Hose.UnlockRotation(turn,115)==-turn,"unlock reverses only the applied turn");
+}
 var hose = new Hose();
 foreach (int length in new[] { 10, 20, 5, 25, 150 })
 {

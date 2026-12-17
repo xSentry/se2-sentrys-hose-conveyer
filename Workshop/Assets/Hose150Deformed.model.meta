@@ -10,7 +10,7 @@
     "InternalItems": [
       {
         "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Structure.FileInfoMetaDataItem",
-        "FileHash": "t3eW/rAlDK9cH6waty9znQ=="
+        "FileHash": "j/lK5HuxkrxMrREt19jlrw=="
       },
       {
         "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Features.AssetProcessing.AssetProcessingMetaDataItem",
@@ -20,7 +20,7 @@
         },
         "ContentFiles": {
           "MainOutput": {
-            "FileHash": "QaKNek101e5IQwtefUkcEw==",
+            "FileHash": "awPmpZz0KYDZGfcdd/2lkA==",
             "FileName": "Hose150Deformed.vrm"
           },
           "AdditionalOutputs": []
@@ -29,7 +29,7 @@
         "DependenciesHashes": [
           {
             "Guid": "255951fb-e672-5f1c-a8df-057b2f65633c",
-            "Hash": "w6wLsnZezo7esjuImaMuiw=="
+            "Hash": "1gd88UtE1VfPUsFZWWKkMA=="
           },
           {
             "Guid": "7ed2eec1-026a-5792-9cc7-014ae88b8f3b",
@@ -41,14 +41,14 @@
           },
           {
             "Guid": "dbbd48eb-f498-597e-87fe-aa925864e526",
-            "Hash": "/nrEvGRpCWUsYbC8sTAaTA=="
+            "Hash": "+M1t60FkfxJRxwnGjsKSJQ=="
           },
           {
             "Guid": "e8c6cbb8-e461-4a4b-b6cf-b78a851d25d9",
             "Hash": "W/XxNUBozynmIJYWFXNj8g=="
           }
         ],
-        "AssetHash": "t3eW/rAlDK9cH6waty9znQ==",
+        "AssetHash": "j/lK5HuxkrxMrREt19jlrw==",
         "OverrideDetachedState": false,
         "IgnoredErrors": "None"
       }

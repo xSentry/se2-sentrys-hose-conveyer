@@ -10,7 +10,7 @@
     "InternalItems": [
       {
         "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Structure.FileInfoMetaDataItem",
-        "FileHash": "rY0QzDDLfFC3a3cO9BFctw=="
+        "FileHash": "b8ovgpHwySZLIU9mKtLVUA=="
       },
       {
         "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Features.AssetProcessing.AssetProcessingMetaDataItem",
@@ -20,7 +20,7 @@
         },
         "ContentFiles": {
           "MainOutput": {
-            "FileHash": "XjcncT2thjULssrtO2fo5Q==",
+            "FileHash": "eRA1kPkZJkVF/tPVtkMBAQ==",
             "FileName": "Hose50Fractured.vrm"
           },
           "AdditionalOutputs": []
@@ -33,7 +33,7 @@
           },
           {
             "Guid": "4578f952-e39d-56bc-af5f-1d71d73d1313",
-            "Hash": "8ylaoDvNZ8JtRpv+xnwdkg=="
+            "Hash": "JSpe8DwJ+TtpaHWol2NA+A=="
           },
           {
             "Guid": "84efda7b-5054-5ccf-bc1d-1eddb74ac067",
@@ -45,10 +45,10 @@
           },
           {
             "Guid": "b8b3a0ed-d0d8-5e83-9622-e0d4fb74e4a1",
-            "Hash": "td1EMPEPpaNZMq3kWMBe6Q=="
+            "Hash": "rUlarR4y9sg4Jd4x0RatuQ=="
           }
         ],
-        "AssetHash": "rY0QzDDLfFC3a3cO9BFctw==",
+        "AssetHash": "b8ovgpHwySZLIU9mKtLVUA==",
         "OverrideDetachedState": false,
         "IgnoredErrors": "None"
       }

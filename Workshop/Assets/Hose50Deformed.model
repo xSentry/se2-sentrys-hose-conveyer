@@ -95,6 +95,7 @@
         "AssetReference": "{G}b8b3a0ed-d0d8-5e83-9622-e0d4fb74e4a1",
         "UsedMaterials": [
           "PaintedMetalColorable",
+          "EmissiveGreen",
           "SentryFinish",
           "Stowed_SentryFinish",
           "Stowed_Rubber"

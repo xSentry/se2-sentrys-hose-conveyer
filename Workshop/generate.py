@@ -18,6 +18,13 @@ for key in list(d):
 write(root/'Sentry Hose.vrgproj',proj)
 def bake_distant():
     import cv2, numpy as np
+    mask=np.zeros((4096,4096),np.uint8)
+    for i in range(6):
+        left=2064+i*336
+        tile=cv2.imread(str(root.parent/'Assets'/('Paint%d.png'%i)),cv2.IMREAD_GRAYSCALE)
+        assert tile.shape==(320,320) and tile.max()>240 and tile.min()<10
+        mask[560:976,left:left+336]=cv2.copyMakeBorder(tile,48,48,8,8,cv2.BORDER_REPLICATE)
+    assert cv2.imwrite(str(out/'SentryFinish_colormask.png'),mask)
     # Six 320 px faces, with mip gutters, in the unused half of the steel strip.
     for channel,value in [('albedo',None),('metal',38),('roughness',145),('normal',(255,128,128)),('ao',249)]:
         path=out/('SentryFinish_'+channel+'.png')
@@ -47,11 +54,17 @@ def build_finish():
         old=json.loads(source.read_text(encoding='utf-8-sig'))['$Value']['AssetID']
         mapping[old]=uid(target.name)
         meta(target,uid(target.name))
+    paint=out/'SentryFinish_colormask.png'
+    meta(paint,uid(paint.name))
     for channel,key in [('cm','ColorMetalTexture'),('nr','NormalRoughnessTexture'),('add','ExtensionsTexture')]:
         raw=(src/('ConveyorsAtlas_'+channel+'.comptex')).read_text(encoding='utf-8-sig')
         for old,new in mapping.items():raw=raw.replace(old,new)
         target=out/('SentryFinish_'+channel+'.comptex')
-        write(target,json.loads(raw))
+        composite=json.loads(raw)
+        if channel=='add':
+            # Same blue channel as the stock PaintedMetalColorable material.
+            composite['$Value']['PresetModel']['TextureSourceModels'][2]['Texture']='{G}'+uid(paint.name)
+        write(target,composite)
         meta(target,uid(target.name))
         data[key]='{G}'+uid(target.name)
     write(out/'SentryFinish.def',material)
@@ -88,7 +101,7 @@ for size in ('50','150'):
             mesh=out/(prefix+('_LOD' if tag=='NonFractured' or i==3 else '_Damage')+str(i)+'.fbx')
             assert mesh.is_file()
             meta(mesh,uid(mesh.name))
-            geo.update(AssetReference='{G}'+uid(mesh.name),UsedMaterials=mats if i==0 else [m for m in mats[:-1] if size!="50" or not m.startswith("AtlasDecal")] if i==1 else mats[:1]+mats[4:-1] if i==2 else ['SentryFinish'],Transformations=dict(Translation=dict.fromkeys("XYZ",.125 if i==0 else 0),Rotation=dict(X=0,Y=0,Z=0),Scale=1))
+            geo.update(AssetReference='{G}'+uid(mesh.name),UsedMaterials=mats if i==0 else [m for m in mats[:-1] if size!="50" or not m.startswith("AtlasDecal")] if i==1 else mats[:1]+mats[3:-1] if i==2 else ['SentryFinish'],Transformations=dict(Translation=dict.fromkeys("XYZ",.125 if i==0 else 0),Rotation=dict(X=0,Y=0,Z=0),Scale=1))
         meta(target,new)
         write(target,model)
     icon=uid(size+'Icon')

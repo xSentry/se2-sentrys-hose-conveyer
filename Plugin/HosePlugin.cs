@@ -100,7 +100,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         internal Route Routed=>cableTime!=0 && eased.Length>0 && hose.Phase is HosePhase.Carrying or HosePhase.Dropped ?eased:cable.Shape.Length>0?cable.Shape:route;
         internal long lastStep,nextProbe,handTime;
         internal Vector3D handVelocity;
-        internal double indexAngle;
+        internal double indexAngle,appliedTurn;
         internal float returnLength;
         internal bool unseating,fromCradle,fallAfterRelease;
         internal bool Busy(Entity e) => held?.Entity == e ||
@@ -308,7 +308,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         if(current.fallAfterRelease && held!=null){
             current.fallAfterRelease=false;
             hose.Grab();
-            nozzle=nozzle.Roll(-.52) with {Origin=nozzle.Origin+nozzle.Up*.135};
+            nozzle=nozzle.Roll(-current.appliedTurn) with {Origin=nozzle.Origin+nozzle.Up*.135};
             current.handSpin=default;current.handVelocity=nozzle.Up*.22;
             LeaveEnd();
         }
@@ -383,6 +383,9 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
                     {
                         if (client != local || server != host)
                         {
+                            if(server!=host)StopSupply(null);
+                            hostReplay=null;
+                            supplyFailed=false;
                             foreach(var line in lines) line.reel.Forget();
                             nearbyFaces.Clear();nextFaceRefresh=0;
                             hover=null;
@@ -400,6 +403,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
                         }
                         if(scene==host?.Scene)
                         {
+                            UpdateSupply(host);
                             PrepareRestore(host);
 #if HOSE_SMOKE
                             SpawnSmoke(host);
@@ -923,7 +927,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         // fixed in socket space when the player walks around the coupling.
         var wrist=nozzle.Right+Frame.At(camera,1).Up*.45;
         var roll=Math.Atan2(Vector3D.Dot(wrist,socket.Up),Vector3D.Dot(wrist,socket.Right));
-        current.indexAngle=Math.Round((roll-.24)/(Math.PI/4))*(Math.PI/4);
+        current.indexAngle=Math.Round((roll-Hose.LockAngle/2)/(Math.PI/4))*(Math.PI/4);
         BeginPickup(nozzle);
         Sound(pair.B,"Connector");
         held = null;
@@ -939,7 +943,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         if(hose.Phase==HosePhase.Stowed){current.route.Clear();current.cable.Reset();current.cableTime=0;}
         current.handVelocity=default;
         current.fromCradle=hose.Phase==HosePhase.Stowed;
-        current.unseating=display!=null && hose.Phase==HosePhase.Connected;
+        current.unseating=display!=null && hose.Phase is HosePhase.Connecting or HosePhase.Connected;
         transitionFrom = from;
         transitionStart = Environment.TickCount64;
     }
@@ -1044,7 +1048,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         Sound(held,"Button");
         MotorSound(true);
         BeginPickup(nozzle);
-        current.unseating=unlock;
+        current.unseating=unlock || hose.Phase==HosePhase.Backpack && current.appliedTurn!=0;
         hose.Retract();
     }
 
@@ -1066,9 +1070,11 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
                 current.lastClear.AddRange(current.route.Path);
         }
         double elapsed = Environment.TickCount64-motionTime;
+        double? appliedTurn=null;
         switch (hose.Phase)
         {
             case HosePhase.Backpack:
+                appliedTurn=Hose.LockRotation(Environment.TickCount64-transitionStart-ShoulderExtraMs);
                 nozzle=BackpackMotion(BackpackPose(current.wearer!));
                 break;
             case HosePhase.Carrying:
@@ -1109,7 +1115,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
                     initial=Frame.Blend(face.Parked,pull,Hose.Rewind(ms/74));
                     ms-=60;
                 }else if(current.unseating){
-                    initial=initial.Roll(-.52*Hose.Rewind(ms/115));
+                    initial=initial.Roll(Hose.UnlockRotation(current.appliedTurn,ms));
                     initial=initial with {Origin=initial.Origin+initial.Up*(.125*Hose.Rewind((ms-86)/120))};
                     ms-=181;
                 }
@@ -1123,7 +1129,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
             case HosePhase.Retracting:
                 var released=transitionFrom;
                 if(current.unseating){
-                    released=released.Roll(-.52*Hose.Rewind(elapsed/115));
+                    released=released.Roll(Hose.UnlockRotation(current.appliedTurn,elapsed));
                     elapsed-=100;
                 }
                 double finish=motionDuration-(face.Size>1?195:0);
@@ -1193,6 +1199,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
                 double clock=Environment.TickCount64-transitionStart;
                 double seat=Hose.SeatProgress(clock);
                 double lockAngle=Hose.LockRotation(clock);
+                appliedTurn=lockAngle;
                 var aligned=Seat(display.B,socket,seat);
                 nozzle=Frame.Blend(transitionFrom,aligned.Roll(current.indexAngle),Hose.Rewind(clock/258)).Roll(lockAngle);
                 sourcePivot = face.Origin;
@@ -1256,6 +1263,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
             if(free)current.obstructed=0;
             current.nextProbe=0;
         }
+        else if(appliedTurn.HasValue)current.appliedTurn=appliedTurn.Value;
         UpdateCable();
         if (!hose.InReach(Math.Max(current.Routed.Length,(end-start).Length())) && hose.Phase != HosePhase.Retracting)
         {
@@ -1296,6 +1304,10 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
     {
         highlight=null;selectedEnd=null;SyncGlow(null);
         HidePrompt();
+        lock(gate)
+        {
+            if(suitSinks.Count>0)StopSupply(server);
+        }
         foreach (var hook in hooks.AsEnumerable().Reverse()) hook.Dispose();
         hooks.Clear();
     }

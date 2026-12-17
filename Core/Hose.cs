@@ -70,7 +70,9 @@ internal sealed class Hose
     // Measure against the taut route so slack never counts against itself.
     internal int Taper => Length<=25 ? 5 : 30;
     internal const int LockCompleteMs=362+152;
-    internal const double LockAngle=.52;
+    // Up points out of the socket toward the viewer. Negative roll is clockwise.
+    internal const double LockAngle=-.52;
+    internal static double UnlockRotation(double applied,double ms) => -applied*Rewind(ms/115);
     internal static double SeatProgress(double ms) => Rewind((ms-240)/148);
     internal static double LockRotation(double ms) => LockAngle*Rewind((ms-362)/152);
 

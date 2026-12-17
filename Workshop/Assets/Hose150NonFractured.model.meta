@@ -10,7 +10,7 @@
     "InternalItems": [
       {
         "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Structure.FileInfoMetaDataItem",
-        "FileHash": "7kVK8f0M6k/OxKk8oJ6M2A=="
+        "FileHash": "emN+wmm7BZJfgybZptNEhQ=="
       },
       {
         "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Features.AssetProcessing.AssetProcessingMetaDataItem",
@@ -20,7 +20,7 @@
         },
         "ContentFiles": {
           "MainOutput": {
-            "FileHash": "OmNLBx2mUwRzY+94ehpMYg==",
+            "FileHash": "xLN+ztJhH+TBc7d2exYybw==",
             "FileName": "Hose150NonFractured.vrm"
           },
           "AdditionalOutputs": []
@@ -29,7 +29,7 @@
         "DependenciesHashes": [
           {
             "Guid": "03518c4d-b4d0-5dbf-99e0-3199d9a83528",
-            "Hash": "zYEObl/S1O0+7LsgH155Rg=="
+            "Hash": "IT65cD7Qp+0yV4LZNMbs9w=="
           },
           {
             "Guid": "10074bcb-2258-4abf-a8fd-b9a79d7d6eaa",
@@ -37,7 +37,7 @@
           },
           {
             "Guid": "14ffe9be-514e-5497-8915-46de18537f5f",
-            "Hash": "VQRtJKIvQ/FGwMM0EF4EUg=="
+            "Hash": "zWU7FJEudhUABD0V65eVQQ=="
           },
           {
             "Guid": "5e37e40c-a3c5-5bdb-891a-7c8e962d3b74",
@@ -48,7 +48,7 @@
             "Hash": "n26npLHxIn9g/lhaiQ57xQ=="
           }
         ],
-        "AssetHash": "7kVK8f0M6k/OxKk8oJ6M2A==",
+        "AssetHash": "emN+wmm7BZJfgybZptNEhQ==",
         "OverrideDetachedState": false,
         "IgnoredErrors": "None"
       }

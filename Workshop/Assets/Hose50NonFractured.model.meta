@@ -10,7 +10,7 @@
     "InternalItems": [
       {
         "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Structure.FileInfoMetaDataItem",
-        "FileHash": "vw0QM5iY98o+11stMJnMow=="
+        "FileHash": "DuPoGt55dfJXymQdXXszlw=="
       },
       {
         "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Features.AssetProcessing.AssetProcessingMetaDataItem",
@@ -20,7 +20,7 @@
         },
         "ContentFiles": {
           "MainOutput": {
-            "FileHash": "PO6AZwAuJyTiuDOr9+FZKg==",
+            "FileHash": "YtQCGD7W80yvLAk4DHjF+w==",
             "FileName": "Hose50NonFractured.vrm"
           },
           "AdditionalOutputs": []
@@ -41,14 +41,14 @@
           },
           {
             "Guid": "c78063d3-673d-5b31-a742-b9c7b400e728",
-            "Hash": "IPtZLpn7OOu1DMGSMiDX4A=="
+            "Hash": "jXQQkSqg3rdKVjjdkTwcXg=="
           },
           {
             "Guid": "df2a4c84-b9cb-5914-9ef2-1bffa1fffe24",
-            "Hash": "ttnBnpbg3icMX4VndR9xAA=="
+            "Hash": "ZQw19wh/hONZ2Dm1nxe7LA=="
           }
         ],
-        "AssetHash": "vw0QM5iY98o+11stMJnMow==",
+        "AssetHash": "DuPoGt55dfJXymQdXXszlw==",
         "OverrideDetachedState": false,
         "IgnoredErrors": "None"
       }

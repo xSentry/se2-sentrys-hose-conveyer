@@ -11,6 +11,8 @@ if ($Regenerate) {
     if ($LASTEXITCODE) {throw "Finish generation failed"}
     & "$env:ProgramFiles\Blender Foundation\Blender 5.2\blender.exe" -b --python-exit-code 1 -P "$PSScriptRoot\..\Assets\build_models.py" -- $Sdk
     if ($LASTEXITCODE) {throw 'Blender export failed'}
+    & "$env:ProgramFiles\Blender Foundation\Blender 5.2\blender.exe" -b --python-exit-code 1 -P "$PSScriptRoot\..\Assets\paint.py"
+    if ($LASTEXITCODE) {throw 'Paint mask export failed'}
     python "$PSScriptRoot\generate.py" $Sdk
     if ($LASTEXITCODE) {throw 'Failed to generate block sources'}
 

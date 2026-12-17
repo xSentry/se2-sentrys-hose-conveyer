@@ -26,7 +26,11 @@ for suffix in ('cm','nr','add'):
     raw=(content/('SentryFinish_'+suffix+'.dds')).read_bytes()
     assert raw[:4]==b'DDS ' and unpack_from('<2I',raw,12)==(4096,4096)
     assert raw==(src/'Content'/('SentryFinish_'+suffix+'.dds')).read_bytes()
-print("4K color/metal, normal/roughness and AO textures verified")
+mask=src/'Assets/SentryFinish_colormask.png'
+assert unpack_from('>2I',mask.read_bytes(),16)==(4096,4096)
+channels=load(src/'Assets/SentryFinish_add.comptex')['PresetModel']['TextureSourceModels']
+assert channels[2]['Texture']=='{G}'+load(mask.with_suffix('.png.meta'))['AssetID']
+print("4K color/metal, normal/roughness, AO and paint-mask binding verified")
 icons=set()
 for size in ('50','150'):
     prefix='Hose'+size
@@ -62,6 +66,9 @@ for size in ('50','150'):
                 assert key.encode('utf-16le') in binary, (stem,key)
         geom=load(src/'Assets'/(stem+'.model'))['GeometryAssets']
         assert len(geom)==4
+        for level,limit in ((1,8),(2,6)):
+            slots=geom[level]['UsedMaterials']
+            assert len(slots)<=limit and {'PaintedMetalColorable','EmissiveGreen','SentryFinish','Stowed_SentryFinish','Stowed_Rubber'}<=set(slots)
         assert geom[3]['UsedMaterials']==['SentryFinish']
         for i,item in enumerate(geom):
             path=src/'Assets'/(prefix+('_LOD' if suffix=='NonFractured' or i==3 else '_Damage')+str(i)+'.fbx')

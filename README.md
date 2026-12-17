@@ -18,7 +18,7 @@ Both reels fit the same **0.5 m yellow hatch**, including a small side port on a
 
 ## Install and launch the SE2 plugin
 
-**Sentry Hose 0.5.22** requires **Space Engineers 2 retail 4.1.1.97** on Windows in single-player. The plugin checks the game version at startup. SE2 loads the plugin DLL when the game starts. You enable the companion mod separately for each world.
+**Sentry Hose 0.5.23** requires **Space Engineers 2 retail 4.1.1.97** on Windows in single-player. The plugin checks the game version at startup. SE2 loads the plugin DLL when the game starts. You enable the companion mod separately for each world.
 
 The release ZIP includes both `SentryHose.dll` and the companion mod in `Mods\Sentry Hose`. No separate mod download is required.
 
@@ -57,7 +57,9 @@ Select one reel in the control panel to see **Hose status**, toggle automatic re
 
 Take a hose with **F** in first or third person. Zooming out leaves the coupling in front of your character. Press **J** to clip it to the round socket in the middle of your backpack. You can look anywhere. Your hands are free and the hose follows you as you move.
 
-The coupling seats and twists to lock. While connected, the inventory shortcut opens **Grid → Inventory**. Move items between your backpack and connected cargo in either direction. The reel needs power and the usual conveyor filters apply. Opening a block directly still shows that block’s inventory.
+Viewed from outside the socket, the coupling turns clockwise to lock and counterclockwise to release. Once locked to your backpack, the powered reel draws electricity, oxygen and hydrogen from its grid at the same rates as a cockpit. Each resource replenishes independently when available.
+
+While wearing the hose, the inventory shortcut opens **Grid → Inventory**. Move items between your backpack and connected cargo in either direction. The reel needs power and the usual conveyor filters apply. Opening a block directly still shows that block’s inventory.
 
 Press **J** again in either view to take the hose back in hand. **F** still attaches to a hatch or drops the hose. You can wear one hose at a time. Losing power or entering a seat retracts it. Backpack connections are temporary and return to the reel when you reload.
 

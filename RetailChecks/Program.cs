@@ -35,7 +35,7 @@ var blend=frame.GetMethod("Blend",BindingFlags.Static|BindingFlags.NonPublic);
 var ctor=frame.GetConstructors()[0];
 var packPose=ctor.Invoke(new object[]{V(0,0,0),V(1,0,0),V(0,1,0),V(0,0,1),1.5});
 var seatPack=type.GetMethod("BackpackSeat",BindingFlags.Static|BindingFlags.NonPublic);
-foreach(var (ms,offset,angle) in new[]{(240d,.125,-.52),(438d,0d,-.26),(514d,0d,0d),(900d,0d,0d)})
+foreach(var (ms,offset,angle) in new[]{(240d,.125,.52),(438d,0d,.26),(514d,0d,0d),(900d,0d,0d)})
 {
     var pose=seatPack.Invoke(null,new object[]{packPose,ms});
     double Axis(string property,string axis) =>
@@ -57,6 +57,28 @@ foreach(double size in new[]{.5,1.5}){
 Console.WriteLine("Both coupling transforms and gauge drawing exercised with graphics disabled.");
 var core=Assembly.Load("VRage.Core");
 var lib=Assembly.Load("VRage.Library");
+// Exercise native fixed-point conversions and the bindings used on the host.
+const BindingFlags hiddenStatic=BindingFlags.NonPublic|BindingFlags.Static;
+var charge=type.GetField("ChargeDefinition",hiddenStatic).GetValue(null) as FieldInfo;
+var replay=Assembly.Load("VRage.Multiplayer").GetType("Keen.VRage.Multiplayer.Replications.InProcess.InProcessReplicationSessionComponent");
+if(charge?.FieldType.Name!="CharacterChargeStatFromSeatResourceDefinition" ||
+   replay?.GetProperty("ReplayContext")?.PropertyType.Name!="ReplayContext")
+    throw new MissingMemberException("Backpack supply bindings unavailable");
+var fixedType=lib.GetType("Keen.VRage.Library.Mathematics.FixedPoint");
+var convert=fixedType.GetMethod("op_Explicit",new[]{typeof(float)});
+object Fixed(float value)=>convert.Invoke(null,new object[]{value});
+var rate=type.GetMethod("SupplyRate",hiddenStatic);
+var amount=type.GetMethod("SupplyAmount",hiddenStatic);
+float FrameAmount(object flow)=>(float)amount.Invoke(null,new[]{flow});
+foreach(float maximum in new[]{50f,12.5f})
+{
+    float Charge(float missing)=>FrameAmount(rate.Invoke(null,new object[]{Fixed(maximum),missing}));
+    if(Charge(0)!=0 || Charge(-1)!=0 || FrameAmount(Fixed(0))!=0 || FrameAmount(Fixed(-1))!=0 ||
+       Math.Abs(Charge(100)-maximum/60)>.001 || Math.Abs(Charge(.01f)-.01f)>.0001 ||
+       Math.Abs(FrameAmount(Fixed(maximum/2))-maximum/120)>.001)
+        throw new InvalidOperationException("Incorrect suit resource flow");
+}
+Console.WriteLine("Seat charging bindings, zero supply, partial supply and capacity limits verified.");
 var manager=lib.GetType("Keen.VRage.Library.Reflection.MetadataManager");
 var instance=manager.BaseType.GetProperty("Instance",BindingFlags.Public|BindingFlags.Static)?.GetValue(null) ?? manager.BaseType.GetField("Instance",BindingFlags.Public|BindingFlags.Static).GetValue(null);
 manager.GetMethod("PushContext",new[]{typeof(Assembly[])}).Invoke(instance,new object[]{new Assembly[]{lib,core}});

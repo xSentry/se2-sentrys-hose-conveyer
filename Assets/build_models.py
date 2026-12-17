@@ -40,8 +40,6 @@ def mesh(name,verts,faces,mat,bevel=0,axis=None):
         mat='Stowed_'+(R if mat==D else mat)
     elif lod and mat==R:
         mat=D
-    elif lod==2 and mat==E:
-        mat='Stowed_Chrome'
     geo.materials.append(bpy.data.materials[mat])
     o=bpy.data.objects.new(name,geo)
     bpy.context.collection.objects.link(o)
@@ -342,71 +340,118 @@ def build():
                 g.uv_layers.active.data[li].uv=((2232+336*(tile+(3 if S>1 else 0))+318*u)/4096,1-(768-318*v)/4096)
         return
     if lod:
-        back=(.48 if S<1 else .334) if lod==1 else depth
-        face=.295 if S<1 else .205
-        box('Body',0,0,(face+back)/2,.951,.951,back-face,P,.068)
+        # Keep the aperture open. Only the removable plug samples the centre
+        # of the compact front bake, so deployment exposes the real socket.
+        from mathutils.geometry import tessellate_polygon
+        near=lod==1
+        small=S<1
+        back=(.48 if small else .334) if near else depth
+        box('Body',0,0,(.193+back)/2,.971,.971,back-.193,P,.058)
         section='Fracture_02'
-        def disc(x,y,z,r,m,n):
-            v=[(x+r*cos(tau*i/n),y+r*sin(tau*i/n),z) for i in range(n)]
-            mesh('Disc',v,[list(range(n))],m)
-        # Keep the dock readable even when its projected diameter is tiny.
-        def patch(x,y,z,w,h,m,axis=None):
-            mesh('Panel',[(x+u*w,y+v*h,z) for u,v in ((-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5))],[(0,1,2,3)],m,axis=axis)
-        def tile(name,x,y,z,w,h,uvrect,faceIndex,axis=None):
+        def projected(name,verts,faces):
+            o=mesh(name,verts,faces,D)
+            o['projection']=True
+            o['front']=True
+            return o
+        def circle(r,z,n):
+            return [(cx+r*cos(tau*i/n),r*sin(tau*i/n),z) for i in range(n)]
+        def band(name,profile,n):
+            verts=[v for r,z in profile for v in circle(r,z,n)]
+            faces=[]
+            for j in range(len(profile)-1):
+                for i in range(n):
+                    a=j*n+i
+                    b=j*n+(i+1)%n
+                    faces.append((a,a+n,b+n,b))
+            projected(name,verts,faces)
+        def panel(name,x,y,z,w,h,m):
+            verts=[(x+u*w,y+v*h,z) for u,v in ((-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5))]
+            if m:mesh(name,verts,[(0,1,2,3)],m)
+            else:projected(name,verts,[(0,1,2,3)])
+        def tile(name,x,y,z,w,h,uvrect,faceIndex,axis):
             o=mesh(name,[(x+u*w,y+v*h,z) for u,v in ((-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5))],[(0,1,2,3)],D,axis=axis)
             o['tile']=faceIndex+(3 if S>1 else 0)
             o['bounds']=uvrect
-        if lod>=2:
-            axes=[lambda x,y,z:(-x,y,depth-z)]
-            if S>1:
-                for s in (-1,1):
-                    axes.extend([lambda x,y,z,s=s:(s*(.4755-z),y,.493+x),lambda x,y,z,s=s:(y,s*(.4755-z),.493+x)])
-            for j,axis in enumerate(axes):
-                width=(.78 if S>1 else .69) if j==0 else .261
-                if j==0:
-                    tile('Rear',0,0,-.003,.92,.92,(-.46,-.46,.46,.46),2,axis)
-                else:
-                    tile('Service',0,0,-.003,.317,.864,(-.324,-.432,-.007,.432),1,axis)
-        if S>1:
-            disc(cx,0,.195,.389,D,segments)
-            disc(cx,0,.188,.302,R,segments)
-            lathe('Rim',cx,0,[(.313,.019),(.367,.019),(.387,.043),(.387,.206),(.313,.206)],Y,n=18 if lod==1 else 10)
-            if lod==1:disc(cx,0,.187,.246,R,12)
-            for s in (-1,1):
-                patch(cx+.342*s,0,.012,.072,.054,D)
-                patch(cx,.342*s,.012,.054,.072,D)
-        else:
-            patch(cx,0,.292,.773,.84,D)
-            patch(cx,0,.289,.711,.796,R)
-            box('Bay sill',-.035,-.438,.165,.808,.059,.242,Y,0)
+        if not near:
+            tile('Rear',0,0,-.003,.92,.92,(-.46,-.46,.46,.46),2,lambda x,y,z:(-x,y,depth-z))
             for sign in (-1,1):
-                box('Guide rail',cx+sign*.368,0,.142,.042,.822,.126,P,0)
-        box('Console',.396,0,.053,.138,.62,.053,D,0)
-        if S>1:tile('Controls',.396,0,.024,.153,.65,(.32,-.325,.473,.325),0)
-        else:tile('Controls',.396,0,.024,.145,.65,(.318,-.325,.463,.325),0)
-        patch(.396,.101,.019,.106,.114,Y)
-        if S>1:box('Catch',cx,-.242,.026,.228,.045,.052,Y,0)
-        for i in (-1,1):box('Guide',cx+i*.075*k,.245 if S<1 else feedY,seatZ,.026*k,.1,.03*k,P,0)
+                for axis in (lambda x,y,z:(sign*(.4855-z),y,depth/2+x),lambda x,y,z:(y,sign*(.4855-z),depth/2+x)):
+                    if small and axis(0,0,0)[1]!=0:continue
+                    x0=.193-depth/2
+                    tile('Service',.0965,0,-.001,depth-.193,.84,(-x0,-.42,-depth/2,.42),1,axis)
+        # Thin shoulder joint on all four walls.
+        for sign in (-1,1):
+            for axis in (lambda x,y,z:(sign*(.4855-z),y,x),lambda x,y,z:(y,sign*(.4855-z),x)):
+                mesh('Joint',[(x,y,-.002) for x,y in ((.224,-.425),(.233,-.425),(.233,.425),(.224,.425))],[(0,1,2,3)],D,axis=axis)
+        n=(40 if near else 16) if small else (32 if near else 20)
+        radius=.377 if small else .304
+        outer=octagon(.489,.489,.071,.104)
+        inner=circle(radius,.104,n)[::-1]
+        verts=outer+inner
+        faces=tessellate_polygon([[Vector(v) for v in loop] for loop in (outer,inner)])
+        projected('Front casting',verts,[f if (Vector(verts[f[1]])-Vector(verts[f[0]])).cross(Vector(verts[f[2]])-Vector(verts[f[0]])).z>0 else f[::-1] for f in faces])
+        trim('Painted frame',lambda x,y,z:(x,y,z),[(.495,.077,.105),(.495,.077,.194),(.473,.071,.194),(.473,.071,.105)],P)
+        panel('Bay',cx,0,.191,.69,.76,R)
+        if small:
+            machined('Receiver',[(.376,.098),(.347,.15),(.28,.19)],D,1,lambda x,y,z:(cx+x,y,z),n)
+        else:
+            machined('Race',[(.29,.19),(.29,.048),(.385,.048),(.395,.061),(.395,.11)],D,1,lambda x,y,z:(cx+x,y,z),n)
+            band('Guard',[(.302,.041),(.317,.006),(.371,.006),(.385,.041)],n)
+            machined('Inner lip',[(.288,.062),(.288,.05),(.304,.044)],C,3,lambda x,y,z:(cx+x,y,z),n)
+            box('Dock',cx,-.241,.111,.298,.035,.157,Y,0)
+            for sign in (-1,1):
+                box('Catch',cx+sign*.139,-.201,.119,.03,.075,.159,Y,0)
+                box('Track',cx+sign*.108,0,.179,.019,.29,.012,C,0)
+            panel('Guide bed',cx,0,.183,.193,.318,D)
+            for sign in (-1,1):
+                box('Feed guide',cx+sign*.082,.089,.133,.036,.096,.117,D,0)
+        box('Fascia',.396,0,.068,.159,.659,.081,Y,.022)
+        panel('Controls',.396,0,.025,.146,.634,None)
+        panel('Button',.396,.101,-.003,.098,.098,None)
+        panel('Lens',.396,-.131,.018,.062,.24,R)
         section='Charge'
-        for i in range(6):patch(.396,-.221+.036*i,.018,.044,.025,E)
+        levels=6 if small else 10
+        for i in range(levels):
+            panel('Indicator',.396,-.238+.214*(i+.5)/levels,.008,.040 if small else .036,(.125 if small else .107)/levels,E)
         section='Stowed'
-        axial=lambda x,y,z:(cx+x,-.105+z,.036+y)
-        def band(name,r,a,b,m,n):
-            lathe(name,0,0,[(r,a),(r,b)],m,axial,n)
-        n=12 if lod==1 else 6
-        lathe('Bayonet',0,0,[(.071,-.102),(.071,.098),(.051,.098),(.051,.137)],C,axial,n)
-        lathe('Lock',0,0,[(.094,-.122),(.125,-.122),(.125,-.097),(.071,-.097)],Y,axial,n)
-        lathe('Seal',0,0,[(.071,-.123),(.096,-.123),(.09,-.116)],D,axial,n)
-        if S<1:
-            patch(0,0,-.16,.058,.013,Y,axial)
-            patch(0,.022,-.159,.05,.009,C,axial)
-            patch(0,-.022,-.159,.05,.009,C,axial)
-        lathe('Pilot',0,0,[(.001,-.156),(.061,-.156),(.085,-.123)],D,axial,n)
-        lathe('Nose',0,0,[(.038,-.157),(.054,-.157),(.05,-.152)],C,axial,n)
-        band('Line',.051,.13708,.15162,R,8)
-        box('Handle',cx+.115,-.105,.036,.027,.137,.03,Y,0)
-        for side in (-1,1):box('Brace',cx+.09,-.105+side*.06,.036,.061,.02,.03,Y,0)
-        if S>1:box('Stored sleeve',cx,.067,.036,.1,.049,.1,R,0)
+        if small:
+            # Front-facing socket, offset along the plug axis in the stowed transform.
+            def plug(r,z):
+                return [(cx+r*cos(tau*i/n)/k,-.105+(z-seatZ)/k,.036-r*sin(tau*i/n)/k) for i in range(n)]
+            profile=[(.376,.114),(.373,.045),(.234,.035),(.224,-.054)]
+            verts=[v for r,z in profile for v in plug(r,z)]
+            faces=[(j*n+i,(j+1)*n+i,(j+1)*n+(i+1)%n,j*n+(i+1)%n) for j in range(3) for i in range(n)]
+            faces.append(tuple(range(3*n,4*n)))
+            projected('Coupling',verts,[f[::-1] for f in faces[:-1]]+faces[-1:])
+            axial=lambda x,z,t:(cx+x,t-.105,.036-z)
+            if near:
+                machined('Plug neck',[(.125,-.099),(.084,-.082),(.071,.064),(.051,.137)],C,4,axial,16)
+                box('Handle',cx+.117,-.098,.034,.03,.12,.035,R,0)
+                for t in (-.039,-.153):
+                    box('Grip lug',cx+.094,t,.034,.073,.021,.036,Y,0)
+            else:
+                machined('Plug neck',[(.097,-.099),(.051,.137)],C,4,axial,8)
+            machined('Line',[(.051,.13708),(.051,.15162)],R,6,axial,8)
+        else:
+            axial=lambda x,z,t:(cx+x,t-.105,.036-z)
+            sides=14 if near else 8
+            def turn(name,profile,m,row):
+                machined(name,profile,m,row,axial,sides)
+            turn('Ferrule',[(.082,-.087),(.071,-.059),(.071,.07),(.057,.107)],C,4)
+            turn('Seal',[(.077,-.122),(.125,-.122),(.125,-.108)],R,7)
+            turn('Lock',[(.125,-.108),(.125,-.101),(.082,-.085)],Y,0)
+            turn('Pilot',[(.001,-.155),(.077,-.149),(.077,-.121)],C,3)
+            turn('Line',[(.051,.13708),(.051,.15162)],R,6)
+            turn('Stored sleeve',[(.048,.104),(.048,.138)],R,6)
+            for i in range(5 if near else 3):
+                t=.108+i*.015
+                turn('Rib',[(.052,t),(.052,t+.007)],D,1)
+            turn('Barrel seam',[(.073,-.015),(.073,.017)],D,1)
+            for t in (-.066,.054):
+                turn('Gasket',[(.077,t),(.077,t+.012)],R,2)
+            box('Handle',cx+.117,-.098,.034,.03,.12,.035,R,0)
+            for t in (-.039,-.153):
+                box('Grip lug',cx+.094,t,.034,.073,.021,.036,Y,0)
         return
     casing_details()
     # Transition from the factory rear casting to the replaceable winch cartridge.
@@ -660,6 +705,12 @@ def finish_surfaces():
     for o in bpy.context.scene.objects:
         g=o.data
         label=g.materials[0].name
+        if 'projection' in o:
+            g.materials[0]=bpy.data.materials['Stowed_SentryFinish' if o['section']=='Stowed' else 'SentryFinish']
+            for li,loop in enumerate(g.loops):
+                p=g.vertices[loop.vertex_index].co/S
+                g.uv_layers.active.data[li].uv=((2232+(1008 if S>1 else 0)-318*p.x)/4096,1-(768-318*p.z)/4096)
+            continue
         if 'tile' in o:
             g.materials[0]=bpy.data.materials['SentryFinish']
             a,b,c,d=o['bounds']
@@ -862,6 +913,7 @@ for size in (50,150):
     cx,seatY,seatZ,feedY=(-.078,0,.406,0) if S<1 else (-.084,-.059,.104,.091)
     prefix='Hose'+str(size)
     for lod,segments in enumerate((32,12,10,8)):
+        if "--mid-only" in sys.argv and lod not in (1,2):continue
         prepare()
         for o in bpy.context.scene.objects:
             assert all(abs(q.x)<=S/2+.003 and abs(q.y)<=S*depth/2+.041 and abs(q.z)<=S/2+.003 for q in (o.matrix_world@v.co for v in o.data.vertices)),o.name
@@ -878,6 +930,14 @@ for size in (50,150):
             bpy.context.view_layer.objects.active=bpy.context.selected_objects[0]
             if len(bpy.context.selected_objects)>1:bpy.ops.object.join()
             bpy.context.object.name=section
+        if lod in (1,2):
+            # Conservative caps below VRage's surface-area interpolation for these housings.
+            cap={50:(2000,400),150:(3250,1050)}[size][lod-1]
+            triangles=sum(len(p.vertices)-2 for o in bpy.context.scene.objects for p in o.data.polygons)
+            slots={o.data.materials[p.material_index].name for o in bpy.context.scene.objects for p in o.data.polygons}
+            assert triangles<=cap and len(slots)<=(8 if lod==1 else 6),(prefix,lod,triangles,slots)
+            assert {P,E,'Stowed_Rubber','Stowed_SentryFinish','SentryFinish'}<=slots
+            print(prefix,lod,triangles,'triangles',len(slots),'materials')
         bpy.ops.export_scene.fbx(filepath=str(assets/(prefix+'_LOD%d.fbx'%lod)),bake_anim=False,apply_unit_scale=True,apply_scale_options='FBX_SCALE_ALL',use_triangles=True,object_types={'MESH'},use_custom_props=True)
         # Havok matches each named shape to the FBX Group property, not the object name.
         if lod<3:

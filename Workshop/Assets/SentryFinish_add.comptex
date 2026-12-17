@@ -21,7 +21,7 @@
         },
         {
           "$Type": "VRage:Keen.VRage.ContentPipeline.Textures.Composite.CompositeTexturePresetModel+SourceTexture",
-          "Texture": null
+          "Texture": "{G}47f927bd-e32f-588a-89bb-142edee505b2"
         },
         {
           "$Type": "VRage:Keen.VRage.ContentPipeline.Textures.Composite.CompositeTexturePresetModel+SourceTexture",

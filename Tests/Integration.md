@@ -19,3 +19,9 @@ For the audio check, use `audio large` with the reel close by. Listen for Button
 ## Backpack tool and seat regression
 
 In a non-Creative session, connect a powered hose to the backpack. Start with an empty component inventory and a partially built conveyor hatch. Equip the hand welder. The backpack coupling must remain seated when the equipped tool takes control. Open the linked inventory, transfer the outstanding components into the suit, close the inventory and finish welding. Check the component delta and confirm the hose is still attached. Switch to an empty hand, then back to the welder. Enter a cockpit while connected. The hose must retract and the remote inventory must stop being available.
+
+### Backpack supply and twist
+
+In Survival, partially drain all three suit gauges. With a powered reel and available gas tanks, clip on with J. Confirm the coupling turns clockwise as seen from behind the wearer. Check that the gauges rise only after lock and that the grid supplies the corresponding resources. Isolate hydrogen and repeat with oxygen available, then reverse the gas setup. Check that the unavailable gas does not refill. Unclip, cut power, or enter a cockpit and check that hose consumption stops. Repeat after reloading the save.
+
+Use each reel size with a small rear connector and a side hatch. Viewed from outside the receiving face the coupling should turn clockwise to lock and counterclockwise to release. Check manual removal, automatic rewind and reversing J halfway through a backpack lock.

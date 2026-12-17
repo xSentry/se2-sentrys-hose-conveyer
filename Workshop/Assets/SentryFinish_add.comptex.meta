@@ -10,7 +10,7 @@
     "InternalItems": [
       {
         "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Structure.FileInfoMetaDataItem",
-        "FileHash": "b8JSc/3cQNnkW0uDFFnRPw=="
+        "FileHash": "drFUC/JuRTlcQTc9M/PpmA=="
       },
       {
         "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Features.AssetProcessing.AssetProcessingMetaDataItem",
@@ -20,13 +20,17 @@
         },
         "ContentFiles": {
           "MainOutput": {
-            "FileHash": "hQptOLOW3I+gEz8nPOalVA==",
+            "FileHash": "LrKmxifkmgW8XIA/77CU7Q==",
             "FileName": "SentryFinish_add.dds"
           },
           "AdditionalOutputs": []
         },
         "Problems": [],
         "DependenciesHashes": [
+          {
+            "Guid": "47f927bd-e32f-588a-89bb-142edee505b2",
+            "Hash": "PduQlV94tRPb0lwBua0NVA=="
+          },
           {
             "Guid": "58281682-786c-5223-89a2-18473df6e84a",
             "Hash": "djm9vSU4c7JgwjEH6oe5rQ=="
@@ -36,7 +40,7 @@
             "Hash": "E2F4WNDjGuFUSsMF7Y6tEQ=="
           }
         ],
-        "AssetHash": "b8JSc/3cQNnkW0uDFFnRPw==",
+        "AssetHash": "drFUC/JuRTlcQTc9M/PpmA==",
         "OverrideDetachedState": false,
         "IgnoredErrors": "None"
       }
