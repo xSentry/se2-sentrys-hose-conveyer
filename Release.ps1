@@ -31,8 +31,10 @@ try {
     }
     New-Item -ItemType Directory -Path "$($target.FullName)\Mods" |Out-Null
     Copy-Item -LiteralPath "$install\Mods\Sentry Hose" -Destination "$($target.FullName)\Mods" -Recurse
-    Copy-Item README.md $target.FullName
-    Copy-Item README.md $install
+    # The compiled .png files are DDS textures. Omit source-only artwork from the player guide.
+    $readme=(Get-Content README.md -Raw -Encoding UTF8) -replace '<img src="Workshop/Assets/[^"]+"[^>]*> ', ''
+    Set-Content "$install\README.md" $readme -Encoding UTF8
+    Copy-Item "$install\README.md" $target.FullName
     $dist=Join-Path $PSScriptRoot 'dist'
     New-Item -ItemType Directory -Path $dist -Force | Out-Null
     $archive=Join-Path $dist "Sentry-Hose-$version.zip"
