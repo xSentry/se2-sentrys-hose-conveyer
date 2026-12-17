@@ -1,0 +1,96 @@
+"""Run against the source build or an installed Mods/Sentry Hose folder."""
+from pathlib import Path
+import json,sys,uuid
+repo=Path(__file__).resolve().parents[1]
+src=repo/'Workshop'
+project=Path(sys.argv[1]) if len(sys.argv)>1 else src
+content=project/'Content'
+def load(path): return json.loads(path.read_text(encoding='utf-8-sig'))['$Value']
+def read(name): return load(content/(name+'.def'))
+def gid(name): return read(name)['Guid']
+def check_ref(a,key,b): assert read(a)[key]==gid(b),(a,key,b)
+defsets=(content/'definitionsets.vrb').read_bytes()
+cache=(content/'contentcache.vrb').read_bytes()
+assert 'World'.encode('utf-16le') in defsets
+assert load(project/'Sentry Hose.vrgproj')['ProjectID']['Guid']=='dbf60043-847a-4cc7-98e9-672d4acf389b'
+seen=set()
+for path in content.glob('*.def'):
+    doc=load(path)
+    id=uuid.UUID(doc['Guid'])
+    assert id not in seen and id.bytes_le in defsets, path.name
+    seen.add(id)
+    assert path.read_bytes()==(src/'Content'/path.name).read_bytes()
+assert len(seen)==22 and read('ReelIndicator')['EmissivityMultiplier']==175
+from struct import unpack_from
+for suffix in ('cm','nr','add'):
+    raw=(content/('SentryFinish_'+suffix+'.dds')).read_bytes()
+    assert raw[:4]==b'DDS ' and unpack_from('<2I',raw,12)==(4096,4096)
+    assert raw==(src/'Content'/('SentryFinish_'+suffix+'.dds')).read_bytes()
+print("4K color/metal, normal/roughness and AO textures verified")
+icons=set()
+for size in ('50','150'):
+    prefix='Hose'+size
+    kind='Hose150Kind'
+    group='Hose150Group'
+    assert read(kind)['Name']=='Hose Connector'
+    assert '25 m and 150 m' in read(kind)['Description']
+    block=prefix+'_ConnectorsPowerableBlockDefinition'
+    assert gid(block) in (repo/'Plugin/Bridge.cs').read_text(encoding='utf8')
+    check_ref(block,'BlockKind',kind)
+    check_ref(block,'Recipe',prefix+'_BlockRecipeDefinition')
+    assert read(kind)['BlockGroups'][0]['Value']==gid(group)
+    assert read(group)['Subcategories'][0]['Value']=='60ccbebe-d1e2-4ff5-8c01-13b9c711a998'
+    assert read(group)['Name']==read(kind)['Name']==read(block)['UIData']['Name']
+    icon=load(src/'Assets'/(prefix+'.png.meta'))['AssetID']
+    assert read(block)['UIData']['Icon']=='{G}'+icon 
+    name=(prefix+'.png').encode('utf-16le')
+    assert ('{G}'+icon).encode('utf-16le') + bytes([0,len(name),0,0,0]) + name in cache
+    assert (content/(prefix+'.png')).read_bytes()==(src/'Content'/(prefix+'.png')).read_bytes()
+    model=read(prefix+'_BlockModelDefinition')
+    refs=set()
+    for field,suffix in [('Model','NonFractured'),('FractureModel','Fractured'),('DamagedModel','Deformed')]:
+        stem=prefix+suffix
+        ref='{G}'+load(src/'Assets'/(stem+'.model.meta'))['AssetID']
+        assert model[field]==ref and ref.encode('utf-16le') in cache, stem
+        refs.add(ref)
+        binary=(content/(stem+'.vrm')).read_bytes()
+        assert binary.startswith(b'VR3B') and binary==(src/'Content'/(stem+'.vrm')).read_bytes()
+        for part in ('AtlasDecal_Trims01','ConveyorsAtlas','SentryFinish','Stowed_Rubber','Stowed_SentryFinish','EmissiveGreen','PaintedMetalColorable'):
+            assert part.encode('utf-16le') in binary,(stem,part)
+        if suffix!='NonFractured':
+            for key in json.loads((repo/'Assets'/(prefix+'_parts.json')).read_text()):
+                assert key.encode('utf-16le') in binary, (stem,key)
+        geom=load(src/'Assets'/(stem+'.model'))['GeometryAssets']
+        assert len(geom)==4
+        assert geom[3]['UsedMaterials']==['SentryFinish']
+        for i,item in enumerate(geom):
+            path=src/'Assets'/(prefix+('_LOD' if suffix=='NonFractured' or i==3 else '_Damage')+str(i)+'.fbx')
+            assert item['AssetReference']=='{G}'+load(path.with_suffix('.fbx.meta'))['AssetID']
+            assert path.read_bytes().startswith(b'Kaydara FBX')
+    assert len(refs)==3
+    indicator=read(prefix+'_MechanicalBlockIndicatorDefinition')
+    assert set(indicator['ReplacementModels']['Added'])==refs
+    assert 'EmissiveGreen' in indicator['IndicatorMeshParts']['Added']
+    assert load(src/'Assets'/(prefix+'_MechanicalBlockIndicatorDefinition.partialdef'))['BaseDefinition']=='6ac5adad-f3ab-4364-99c1-1ad3c47e2747'
+    assert {stage['Value']['Model'] for stage in model['BuildProgressModels']} <= refs|{None}
+    material_ids={x['MaterialName'] for x in load(src/'Assets'/(prefix+'NonFractured.model'))['MaterialAssignments']}
+    for stage in model['BuildProgressModels']:
+        states=stage['Value']['PartChanges']['_data']
+        assert {x['Value']['MeshPart'].split('-')[-1] for x in states}==material_ids
+    assert all(x['Value']['ShowPart'] for x in states)
+    icons.add(icon)
+    binding=prefix+'_Connector'+size
+    check_ref(binding,'ServerComposite',prefix+'_ServerComposition')
+    check_ref(binding,'ClientPrefab',prefix+'_Client')
+    for role in ('Server','Client'):
+        prefab=prefix+'_'+role
+        assert read(prefab)['_entity']['Definition']==gid(prefab+'Composition')
+        components=read(prefab+'Composition')['Components']['Changed']
+        refs={item['Value'].get('Definition') for item in components}
+        if prefab.endswith('_Client'):assert indicator['Guid'] in refs
+        assert {gid(block),gid(prefix+'_BlockModelDefinition')} <= refs
+    print(read(kind)['Name'], 'OK')
+assert len(icons)==2
+assert not any('.DrawTriangle(' in p.read_text(encoding='utf8') for p in (repo/'Plugin').glob('*.cs'))
+print('22 unique cached definitions, six native models, 14 FBXs, two icons, both prefab chains and renderer checks passed')
+
