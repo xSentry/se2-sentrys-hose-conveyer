@@ -16,16 +16,28 @@ Park a rover beside your base, pull a hose across the deck and plug it into a sm
 
 Both reels fit the same **0.5 m yellow hatch**, including a small side port on a 1.5 m connector. Large docking rings and large hatches cannot accept the coupling. Bends count toward the length limit, so leave slack for corners and movement.
 
-## Play on Steam
+## Install and launch the SE2 plugin
 
-Version **0.5.19** requires **Space Engineers 2 retail 4.1.1.97** on Windows. The plugin checks the game assembly version at startup. The companion mod supplies the blocks. The DLL handles input, hose movement and inventory access. Keep them together.
+**Sentry Hose 0.5.22** requires **Space Engineers 2 retail 4.1.1.97** on Windows in single-player. The plugin checks the game version at startup. SE2 loads the plugin DLL when the game starts. You enable the companion mod separately for each world.
 
-1. Back up your world and close the game. Extract the entire release ZIP, or build it locally using the instructions below.
-2. With Steam running, open **Launch Sentry Hose.cmd**. The launcher includes Sentry’s Build Planner if it finds the sibling installation.
+1. Back up your world and close SE2. Extract the entire release ZIP to a permanent folder. Keep the launcher, DLLs and `Mods\Sentry Hose` together. If you have the source code, [build the release](#develop-locally) first.
+2. Start Steam, then double-click **Launch Sentry Hose.cmd** each time you play. The launcher also loads Sentry’s Build Planner if it finds the sibling installation.
 3. Choose **Load**, select your world and click the **cube with a gear** above the Worlds column. In **Manage Mods**, move **Sentry Hose** from Available Mods to the active list, then load the world.
 4. Press **G** and search for **Hose Connector** under **Movement → Parking**. Pin the shared tile. Tap **R** to change size or hold **R** to choose a color.
 
 In survival, each size follows the starting unlock of its stock connector. Both use construction components and electronic parts.
+
+### Launch from Steam instead
+
+To use Steam’s **Play** button, open **Library → Space Engineers 2 → Properties → General → Launch Options**. Add the following argument, replacing the example with the full path to your extracted DLL. Keep the quotes around the entire argument.
+
+```text
+"-plugins:C:\SE2 Plugins\se2-sentry-hose-conveyer\SentryHose.dll"
+```
+
+For multiple plugins, put all DLL paths in one quoted `-plugins:` argument, separated by semicolons. Only load plugins from sources you trust. They run code inside the game.
+
+**Check startup** by opening `%LOCALAPPDATA%\SentryHose.log`. Look for a new `Ready.` line with the current time. If there is no new entry, close SE2 and check the DLL path. If the plugin is ready but the mod is missing, check for `Mods\Sentry Hose\Content\definitionsets.vrb` in the folder containing the DLL and reopen Manage Mods.
 
 ## Connect two grids
 
@@ -33,7 +45,7 @@ Connect the reel to the first grid’s conveyor network. Power both grids and en
 
 | Action | Default control |
 | --- | --- |
-| Take the coupling | On foot in first person, stand within 4 m and press **F** on the reel, a loose end or an attached coupling. |
+| Take the coupling | On foot, stand within 4 m and press **F** on the reel, a loose end or an attached coupling. |
 | Attach | Aim at a free small hatch on the other grid and press **F**. The gauge turns green when the coupling locks. |
 | Drop | Press **F** away from a compatible port and the yellow return switch. |
 | Rewind | Press **F** on the yellow return switch, or **Ctrl+K** for the selected or nearest deployed reel. |
@@ -42,13 +54,21 @@ The carry display shows remaining length and explains why a target is unavailabl
 
 Select one reel in the control panel to see **Hose status**, toggle automatic rewind or retract the line. The toolbar’s **Connect** action needs exactly one eligible small connector in range. Attach by hand to select a specific hatch. **Disconnect** rewinds the hose.
 
+## Connect your backpack
+
+Take a hose with **F** in first or third person. Zooming out leaves the coupling in front of your character. Press **J** to clip it to the round socket in the middle of your backpack. You can look anywhere. Your hands are free and the hose follows you as you move.
+
+The coupling seats and twists to lock. While connected, the inventory shortcut opens **Grid → Inventory**. Move items between your backpack and connected cargo in either direction. The reel needs power and the usual conveyor filters apply. Opening a block directly still shows that block’s inventory.
+
+Press **J** again in either view to take the hose back in hand. **F** still attaches to a hatch or drops the hose. You can wear one hose at a time. Losing power or entering a seat retracts it. Backpack connections are temporary and return to the reel when you reload.
+
 ### Settings and saves
 
-Copy `SentryHose.example.json` to `SentryHose.json` beside the DLL. Choose distinct uppercase letters for `Grab` and `Retract`. Retract also requires Ctrl. `AutoRetract` sets the default for new reels. Turn it off to release the hose immediately after a tension warning. Restart the game to apply changes.
+Copy `SentryHose.example.json` to `SentryHose.json` beside the DLL. Choose distinct uppercase letters for `Grab`, `Backpack` and `Retract`. Retract also requires Ctrl. `AutoRetract` sets the default for new reels. Turn it off to release the hose immediately after a tension warning. Restart the game to apply changes.
 
 Several reels can stay connected while you carry one end. Saves retain attached endpoints and per-reel rewind settings. Loose, carried and rewinding hoses return to the reel on reload. Check links after pasting a blueprint or loading distant grids. A receiver that loads late, loses power or falls outside the reel’s reach can leave the line stowed.
 
-If the blocks appear but the hose does not respond, check `%LOCALAPPDATA%\SentryHose.log` for version and startup messages. Before uninstalling, remove the hose blocks and save the world.
+**To uninstall**, remove the hose blocks from each affected world and save it while the plugin is still loaded. Disable Sentry Hose in Manage Mods, close SE2 and remove its DLL path from Steam Launch Options if you added it. Keep any other plugin paths.
 
 ## Develop locally
 
