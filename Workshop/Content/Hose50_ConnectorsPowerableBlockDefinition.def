@@ -1,0 +1,17 @@
+{
+  "$Bundles": {
+    "Game2": "2.0.1.2229",
+    "System.Runtime": "1.0.0.0",
+    "VRage": "2.0.1.2229"
+  },
+  "$Type": "Game2:Keen.Game2.Simulation.WorldObjects.CubeBlocks.PowerableBlockDefinitionObjectBuilder",
+  "$Value": {
+    "Guid": "3e9a2add-3ee2-5ea5-9408-873638683fea",
+    "BlockKind": "2c1405b1-e74b-5065-beec-6a179f35ae69",
+    "UIData": {
+      "Name": "Hose Connector",
+      "Icon": "{G}d607a45a-9e6c-5ad8-b4b9-fbabbfad2d38"
+    },
+    "Recipe": "c9fbf1d3-c827-500d-8ad4-14bd3395439f"
+  }
+}

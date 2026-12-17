@@ -1,0 +1,49 @@
+{
+  "$Bundles": {
+    "Game2": "4.1.1.97",
+    "System.Runtime": "1.0.0.0",
+    "VRage": "4.1.1.97"
+  },
+  "$Type": "VRage:Keen.VRage.ContentPipeline.Metafiles.MetaData",
+  "$Value": {
+    "AssetID": "0727fe5a-7b0d-5f96-8dcb-8b38abe8274e",
+    "InternalItems": [
+      {
+        "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Structure.FileInfoMetaDataItem",
+        "FileHash": "8385C03RwFZZdRYFtxttoA=="
+      },
+      {
+        "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Features.AssetProcessing.AssetProcessingMetaDataItem",
+        "ProcessorInfo": {
+          "Version": 5,
+          "Identifier": "P_TEXTURE"
+        },
+        "ContentFiles": {
+          "MainOutput": {
+            "FileHash": "GEOpsJNHjb8NTFvoIu6I3A==",
+            "FileName": "SentryFinish_cm.dds"
+          },
+          "AdditionalOutputs": []
+        },
+        "Problems": [],
+        "DependenciesHashes": [
+          {
+            "Guid": "18292dce-4bbd-5ef0-8502-eae1a119b5b6",
+            "Hash": "/I7kf1QkJNVrQeOQiF0h+A=="
+          },
+          {
+            "Guid": "3ef60d60-e6ba-5d5e-98b2-aa838eca0255",
+            "Hash": "T8T2W65md/jpm3qv1UHYBA=="
+          },
+          {
+            "Guid": "b8c12ad6-a10b-4fdb-bbc0-8f2d655380f0",
+            "Hash": "Qrn7DEnq6Q574Z6kGLgZjA=="
+          }
+        ],
+        "AssetHash": "8385C03RwFZZdRYFtxttoA==",
+        "OverrideDetachedState": false,
+        "IgnoredErrors": "None"
+      }
+    ]
+  }
+}

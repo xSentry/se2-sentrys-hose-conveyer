@@ -1,0 +1,57 @@
+{
+  "$Bundles": {
+    "Game2": "4.1.1.97",
+    "System.Runtime": "1.0.0.0",
+    "VRage": "4.1.1.97"
+  },
+  "$Type": "VRage:Keen.VRage.ContentPipeline.Metafiles.MetaData",
+  "$Value": {
+    "AssetID": "d1f8dd61-b2dc-5458-a54b-ca254498adb1",
+    "InternalItems": [
+      {
+        "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Structure.FileInfoMetaDataItem",
+        "FileHash": "t3eW/rAlDK9cH6waty9znQ=="
+      },
+      {
+        "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Features.AssetProcessing.AssetProcessingMetaDataItem",
+        "ProcessorInfo": {
+          "Version": 40,
+          "Identifier": "P_MODEL"
+        },
+        "ContentFiles": {
+          "MainOutput": {
+            "FileHash": "QaKNek101e5IQwtefUkcEw==",
+            "FileName": "Hose150Deformed.vrm"
+          },
+          "AdditionalOutputs": []
+        },
+        "Problems": [],
+        "DependenciesHashes": [
+          {
+            "Guid": "255951fb-e672-5f1c-a8df-057b2f65633c",
+            "Hash": "w6wLsnZezo7esjuImaMuiw=="
+          },
+          {
+            "Guid": "7ed2eec1-026a-5792-9cc7-014ae88b8f3b",
+            "Hash": "8q+2SgP32HxLBxxHS+x24w=="
+          },
+          {
+            "Guid": "c36db65b-4fff-571a-9651-abe8f3febc46",
+            "Hash": "n26npLHxIn9g/lhaiQ57xQ=="
+          },
+          {
+            "Guid": "dbbd48eb-f498-597e-87fe-aa925864e526",
+            "Hash": "/nrEvGRpCWUsYbC8sTAaTA=="
+          },
+          {
+            "Guid": "e8c6cbb8-e461-4a4b-b6cf-b78a851d25d9",
+            "Hash": "W/XxNUBozynmIJYWFXNj8g=="
+          }
+        ],
+        "AssetHash": "t3eW/rAlDK9cH6waty9znQ==",
+        "OverrideDetachedState": false,
+        "IgnoredErrors": "None"
+      }
+    ]
+  }
+}

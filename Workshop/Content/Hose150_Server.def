@@ -1,0 +1,13 @@
+{
+  "$Bundles": {
+    "System.Runtime": "1.0.0.0",
+    "VRage": "2.0.1.1811"
+  },
+  "$Type": "VRage:Keen.VRage.Core.Game.Definitions.PrefabDefinitionObjectBuilder",
+  "$Value": {
+    "Guid": "5636ee18-5a32-5bd5-be9a-89a554c57ade",
+    "_entity": {
+      "Definition": "54489300-85b8-56ad-9c78-8e142133ce8d"
+    }
+  }
+}

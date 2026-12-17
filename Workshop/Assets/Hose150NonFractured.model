@@ -1,0 +1,143 @@
+{
+  "$Bundles": {
+    "System.Runtime": "1.0.0.0",
+    "VRage": "1.2.200.4733"
+  },
+  "$Type": "VRage:Keen.VRage.ContentPipeline.Models.ModelAssetData",
+  "$Value": {
+    "MaterialAssignments": [
+      {
+        "MaterialName": "PaintedMetalColorable",
+        "MaterialReference": "be89c5c3-25ce-42e9-93f9-72ba32c3d8a7"
+      },
+      {
+        "MaterialName": "ConveyorsAtlas",
+        "MaterialReference": "3020a2ff-e3b5-4990-8f96-6da1338c3de2"
+      },
+      {
+        "MaterialName": "AtlasDecal_Trims01",
+        "MaterialReference": "35d26308-2dc4-4b01-af36-0c713d10e571"
+      },
+      {
+        "MaterialName": "EmissiveGreen",
+        "MaterialReference": "d2648963-ef2b-442d-af7b-ee3d79dad677"
+      },
+      {
+        "MaterialName": "SentryFinish",
+        "MaterialReference": "9f77e73e-ca46-50ee-9754-0ae20e8bb4c7"
+      },
+      {
+        "MaterialName": "Stowed_SentryFinish",
+        "MaterialReference": "9f77e73e-ca46-50ee-9754-0ae20e8bb4c7"
+      },
+      {
+        "MaterialName": "Stowed_Rubber",
+        "MaterialReference": "9f77e73e-ca46-50ee-9754-0ae20e8bb4c7"
+      },
+      {
+        "MaterialName": "Spool_Chrome",
+        "MaterialReference": "9f77e73e-ca46-50ee-9754-0ae20e8bb4c7"
+      }
+    ],
+    "MaterialStateOverrides": [],
+    "GeometryAssets": [
+      {
+        "AssetReference": "{G}5e37e40c-a3c5-5bdb-891a-7c8e962d3b74",
+        "UsedMaterials": [
+          "PaintedMetalColorable",
+          "ConveyorsAtlas",
+          "AtlasDecal_Trims01",
+          "EmissiveGreen",
+          "SentryFinish",
+          "Stowed_SentryFinish",
+          "Stowed_Rubber",
+          "Spool_Chrome"
+        ],
+        "Transformations": {
+          "Translation": {
+            "X": 0.125,
+            "Y": 0.125,
+            "Z": 0.125
+          },
+          "Rotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Scale": 1
+        }
+      },
+      {
+        "AssetReference": "{G}14ffe9be-514e-5497-8915-46de18537f5f",
+        "UsedMaterials": [
+          "PaintedMetalColorable",
+          "ConveyorsAtlas",
+          "AtlasDecal_Trims01",
+          "EmissiveGreen",
+          "SentryFinish",
+          "Stowed_SentryFinish",
+          "Stowed_Rubber"
+        ],
+        "Transformations": {
+          "Translation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Rotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Scale": 1
+        }
+      },
+      {
+        "AssetReference": "{G}03518c4d-b4d0-5dbf-99e0-3199d9a83528",
+        "UsedMaterials": [
+          "PaintedMetalColorable",
+          "SentryFinish",
+          "Stowed_SentryFinish",
+          "Stowed_Rubber"
+        ],
+        "Transformations": {
+          "Translation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Rotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Scale": 1
+        }
+      },
+      {
+        "AssetReference": "{G}c36db65b-4fff-571a-9651-abe8f3febc46",
+        "UsedMaterials": [
+          "SentryFinish"
+        ],
+        "Transformations": {
+          "Translation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Rotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Scale": 1
+        }
+      }
+    ],
+    "SuggestedModelSize": null,
+    "CollisionShapesAsset": {
+      "AssetReference": "{G}10074bcb-2258-4abf-a8fd-b9a79d7d6eaa",
+      "GroupsByFracture": []
+    }
+  }
+}

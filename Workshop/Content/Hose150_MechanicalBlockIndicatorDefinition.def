@@ -1,0 +1,28 @@
+{
+  "$Bundles": {
+    "Game2": "2.0.1.1811",
+    "System.Runtime": "1.0.0.0",
+    "VRage": "2.0.1.1811"
+  },
+  "$Type": "Game2:Keen.Game2.Client.WorldObjects.CubeBlocks.MechanicalBlocks.MechanicalBlockIndicatorDefinitionObjectBuilder",
+  "$Value": {
+    "Guid": "3aa35724-104e-559a-9c07-94a424f8c640",
+    "ReplacementModels": {
+      "$DeltaEncoded": true,
+      "Removed": [],
+      "Added": [
+        "{G}d29750a9-58c0-541b-8be5-ff98dc2c7cbc",
+        "{G}d1f8dd61-b2dc-5458-a54b-ca254498adb1",
+        "{G}47312fb0-8d6e-5854-90e4-2c5594cb7574"
+      ]
+    },
+    "IndicatorMeshParts": {
+      "$DeltaEncoded": true,
+      "Removed": [],
+      "Added": [
+        "EmissiveGreen",
+        "Fracture_03-EmissiveGreen"
+      ]
+    }
+  }
+}

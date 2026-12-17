@@ -1,0 +1,57 @@
+{
+  "$Bundles": {
+    "Game2": "4.1.1.97",
+    "System.Runtime": "1.0.0.0",
+    "VRage": "4.1.1.97"
+  },
+  "$Type": "VRage:Keen.VRage.ContentPipeline.Metafiles.MetaData",
+  "$Value": {
+    "AssetID": "c3864aad-f6dc-53db-ae20-336166e5839a",
+    "InternalItems": [
+      {
+        "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Structure.FileInfoMetaDataItem",
+        "FileHash": "rY0QzDDLfFC3a3cO9BFctw=="
+      },
+      {
+        "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Features.AssetProcessing.AssetProcessingMetaDataItem",
+        "ProcessorInfo": {
+          "Version": 40,
+          "Identifier": "P_MODEL"
+        },
+        "ContentFiles": {
+          "MainOutput": {
+            "FileHash": "XjcncT2thjULssrtO2fo5Q==",
+            "FileName": "Hose50Fractured.vrm"
+          },
+          "AdditionalOutputs": []
+        },
+        "Problems": [],
+        "DependenciesHashes": [
+          {
+            "Guid": "02806320-5b30-54be-98ec-8669dcad4ae3",
+            "Hash": "HTuzRziK+yfHH7sgjYo1iA=="
+          },
+          {
+            "Guid": "4578f952-e39d-56bc-af5f-1d71d73d1313",
+            "Hash": "8ylaoDvNZ8JtRpv+xnwdkg=="
+          },
+          {
+            "Guid": "84efda7b-5054-5ccf-bc1d-1eddb74ac067",
+            "Hash": "w/gdMqCRYBVrmy2Ew1LwVA=="
+          },
+          {
+            "Guid": "95a20474-41d6-4a47-9d9a-37f2f81dd4d5",
+            "Hash": "sxzh0Yc4bXPas8d14LVoag=="
+          },
+          {
+            "Guid": "b8b3a0ed-d0d8-5e83-9622-e0d4fb74e4a1",
+            "Hash": "td1EMPEPpaNZMq3kWMBe6Q=="
+          }
+        ],
+        "AssetHash": "rY0QzDDLfFC3a3cO9BFctw==",
+        "OverrideDetachedState": false,
+        "IgnoredErrors": "None"
+      }
+    ]
+  }
+}

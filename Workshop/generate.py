@@ -1,0 +1,142 @@
+"""Generate VRAGE partial copies with stable, project-specific IDs. Never edits the SDK."""
+import json, sys, uuid
+from pathlib import Path
+sdk=Path(sys.argv[1])
+root=Path(__file__).parent
+out=root/'Assets'
+out.mkdir(exist_ok=True)
+ns=uuid.UUID('dbf60043-847a-4cc7-98e9-672d4acf389b')
+def uid(label): return str(uuid.uuid5(ns,label))
+def write(path,data): path.write_text(json.dumps(data,indent=2)+'\n',encoding='utf8')
+def meta(path,id):
+    write(path.with_suffix(path.suffix+'.meta'),{'$Bundles':{'System.Runtime':'1.0.0.0','VRage':'4.1.1.97'},'$Type':'VRage:Keen.VRage.ContentPipeline.Metafiles.MetaData','$Value':{'AssetID':id,'InternalItems':[]}})
+proj=json.loads((sdk/'GameData/Vanilla/Vanilla.vrgproj').read_text(encoding='utf-8-sig'))
+d=proj['$Value']
+d.update(Name='Sentry Hose',Type='Mod',ProjectDependencies=[d['ProjectID']],ProjectID=dict(Guid=str(ns),ModId=None,ServiceId=''),DefinitionSetNames=['World'])
+for key in list(d):
+    if key.endswith(('Directories','SearchPaths','Assemblies')): d[key]=[]
+write(root/'Sentry Hose.vrgproj',proj)
+def bake_distant():
+    import cv2, numpy as np
+    # Six 320 px faces, with mip gutters, in the unused half of the steel strip.
+    for channel,value in [('albedo',None),('metal',38),('roughness',145),('normal',(255,128,128)),('ao',249)]:
+        path=out/('SentryFinish_'+channel+'.png')
+        img=cv2.imread(str(path),cv2.IMREAD_UNCHANGED)
+        for i in range(6):
+            left=2064+i*336
+            if value is not None:
+                img[560:976,left:left+336]=value
+                continue
+            tile=cv2.imread(str(root.parent/'Assets'/('Distance%d.png'%i)),cv2.IMREAD_UNCHANGED)
+            assert tile.shape==(320,320,4)
+            color=np.where(tile[:,:,3:]>110,tile[:,:,:3],np.array([107,104,101],dtype='uint8'))
+            img[560:976,left:left+336]=cv2.copyMakeBorder(color,48,48,8,8,cv2.BORDER_REPLICATE)
+        assert cv2.imwrite(str(path),img,[cv2.IMWRITE_PNG_COMPRESSION,2])
+bake_distant()
+def build_finish():
+    folder=sdk/'GameData/Vanilla/Assets/BlockMaterials'
+    src=folder/'ConveyorsAtlas'
+    material=json.loads((folder/'PaintedMetalDarker.def').read_text(encoding='utf-8-sig'))
+    data=material['$Value']
+    data['Guid']=uid('SentryFinish')
+    mapping={}
+    for channel in ['albedo','metal','normal','roughness','ao']:
+        source=src/('ConveyorsAtlas_'+channel+'.png.meta')
+        target=out/('SentryFinish_'+channel+'.png')
+        assert target.is_file()
+        old=json.loads(source.read_text(encoding='utf-8-sig'))['$Value']['AssetID']
+        mapping[old]=uid(target.name)
+        meta(target,uid(target.name))
+    for channel,key in [('cm','ColorMetalTexture'),('nr','NormalRoughnessTexture'),('add','ExtensionsTexture')]:
+        raw=(src/('ConveyorsAtlas_'+channel+'.comptex')).read_text(encoding='utf-8-sig')
+        for old,new in mapping.items():raw=raw.replace(old,new)
+        target=out/('SentryFinish_'+channel+'.comptex')
+        write(target,json.loads(raw))
+        meta(target,uid(target.name))
+        data[key]='{G}'+uid(target.name)
+    write(out/'SentryFinish.def',material)
+    meta(out/'SentryFinish.def',data['Guid'])
+    # Match the perceived luminance of the smaller indicator windows.
+    data.update(Guid=uid('ReelIndicator'),EmissivityMultiplier=175)
+    source=json.loads((folder/'EmissiveGreen.def').read_text(encoding='utf-8-sig'))['$Value']
+    for k in ('ColorMetalTexture','NormalRoughnessTexture','ExtensionsTexture'):
+        data[k]=source[k]
+    write(out/'ReelIndicator.def',material)
+    meta(out/'ReelIndicator.def',data['Guid'])
+build_finish()
+for size in ('50','150'):
+    folder=sdk/'GameData/Vanilla/Assets/Blocks/Connectors'/size
+    docs={}
+    for path in folder.glob('*.partialdef'):
+        name=path.stem.split('_',1)[-1]
+        if name in ['Connector'+size,'Client','Server','ServerComposition','ClientComposition','MechanicalBlockIndicatorDefinition','ConnectorsPowerableBlockDefinition','BlockRecipeDefinition','BlockModelDefinition']:
+            docs[name]=json.loads(path.read_text(encoding='utf-8-sig'))
+    assert len(docs)==9
+    mapping={doc['$Value']['Manipulator']['Guid']:uid(size+name) for name,doc in docs.items()}
+    prefix='Hose'+size
+    mats=['PaintedMetalColorable','ConveyorsAtlas','AtlasDecal_Trims01','EmissiveGreen','SentryFinish','Stowed_SentryFinish','Stowed_Rubber','Spool_Chrome']
+    def load(path): return json.loads(path.read_text(encoding='utf-8-sig'))
+    for tag in ('NonFractured','Deformed','Fractured'):
+        template=next((folder/'Models'/tag).glob('*.model'))
+        model=load(template)
+        target=out/(prefix+tag+'.model')
+        new=uid(target.name)
+        mapping[load(template.with_suffix('.model.meta'))['$Value']['AssetID']]=new
+        data=model['$Value']
+        data['MaterialAssignments']=[dict(MaterialName=m,MaterialReference=load(folder.parents[2]/'BlockMaterials'/'EmissiveOff.def')['$Value']['Guid'] if m=='EmissiveGreen' else uid('SentryFinish') if m in ('SentryFinish','Stowed_SentryFinish','Stowed_Rubber','Spool_Chrome') else load(folder.parents[2]/'BlockMaterials'/('Decals/Trims/'+m+'.def' if m.startswith('AtlasDecal') else m.split('_')[-1]+'.def'))['$Value']['Guid']) for m in mats]
+        for i,geo in enumerate(data['GeometryAssets']):
+            mesh=out/(prefix+('_LOD' if tag=='NonFractured' or i==3 else '_Damage')+str(i)+'.fbx')
+            assert mesh.is_file()
+            meta(mesh,uid(mesh.name))
+            geo.update(AssetReference='{G}'+uid(mesh.name),UsedMaterials=mats if i==0 else [m for m in mats[:-1] if size!="50" or not m.startswith("AtlasDecal")] if i==1 else mats[:1]+mats[4:-1] if i==2 else ['SentryFinish'],Transformations=dict(Translation=dict.fromkeys("XYZ",.125 if i==0 else 0),Rotation=dict(X=0,Y=0,Z=0),Scale=1))
+        meta(target,new)
+        write(target,model)
+    icon=uid(size+'Icon')
+    meta(out/('Hose'+size+'.png'),icon)
+    for name,doc in docs.items():
+        value=doc['$Value']
+        m=value['Manipulator']
+        old=m['Guid']
+        if name=='MechanicalBlockIndicatorDefinition':
+            parts=load(root.parent/'Assets'/(prefix+'_parts.json'))
+            m['IndicatorMeshParts']['Added']=['EmissiveGreen']+[k for k in parts if k.endswith('-EmissiveGreen')]
+        if name in ('BlockRecipeDefinition','BlockModelDefinition','ConnectorsPowerableBlockDefinition'):
+            value['BaseDefinition']=old
+            m={'Guid':old}
+            if name=='BlockModelDefinition':
+                source=value['Manipulator']
+                for field in ('Model','FractureModel','DamagedModel','BuildProgressModels'):
+                    m[field]=source[field]
+                # Apply construction shaders to the actual compiled mesh-part IDs.
+                for i,stage in enumerate(m['BuildProgressModels']):
+                    changes=stage['Value']['PartChanges']
+                    current=[item['Value'] for item in changes['_data']]
+                    material=next((x['SetMaterial'] for x in current if x['SetMaterial'] and x['MeshPart'].endswith('-PaintedMetalColorable')),None)
+                    changes['_data']=[]
+                    for key in (mats if i==6 else load(root.parent/'Assets'/(prefix+'_parts.json'))):
+                        part=key.split('-')[-1]
+                        first=6 if part=='EmissiveGreen' else 5 if part.startswith(('Stowed_','Collar_')) else 2 if part=='Spool_Chrome' else 3 if part in ('Chrome','PaintedMetalYellow','ConveyorsAtlas') else 0
+                        change=dict(MeshPart=key,ShowPart=i>=first,SetMaterial=material if i<6 and i>=first else None,ResetToSkinMaterial=i==6,ApplyOnlyWhenDamaged=False)
+                        changes['_data'].append(dict(Key=uid(prefix+str(i)+key),Value=change))
+            if name=='ConnectorsPowerableBlockDefinition':
+                m.update(BlockKind=uid('150Kind'),UIData=dict(Name='Hose Connector',Icon='{G}'+icon),Recipe=uid(size+'BlockRecipeDefinition'))
+                print(size,m['UIData']['Name'],mapping[old])
+        raw=json.dumps(m)
+        for before,after in mapping.items():raw=raw.replace(before,after)
+        value['Manipulator']=json.loads(raw)
+        path=out/('Hose'+size+'_'+name+'.partialdef')
+        write(path,doc)
+        meta(path,mapping[old])
+
+    if size=='50': continue
+    name='Hose Connector'
+    lengths='R switches between 25 m and 150 m reels. Both fit 0.5 m conveyor ports'
+    for tag in ('Kind','Group'):
+        path=out/('Hose'+size+tag+'.def')
+        data=dict(Guid=uid(size+tag),Name=name)
+        if tag=='Kind':
+            data.update(Description=f'Connect inventories across two grids without locking them together. {lengths}. F to grab, F again to attach or drop. F on the yellow switch to rewind.',OrderingPriority=0,BlockGroups=[dict(Key=uid(size+'key'),Value=uid(size+'Group'))])
+        else:
+            data.update(Order=10 if size=='50' else 11,Subcategories=[dict(Key=uid(size+'sub'),Value='60ccbebe-d1e2-4ff5-8c01-13b9c711a998')],BlockKinds=[])
+        write(path,{'$Bundles':{'Game2':'4.1.1.97','System.Runtime':'1.0.0.0','VRage':'4.1.1.97'},'$Type':'Game2:Keen.Game2.Simulation.StreamedUI.Categories.Block'+tag+'DefinitionObjectBuilder','$Value':data})
+        meta(path,data['Guid'])

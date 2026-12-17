@@ -1,0 +1,20 @@
+{
+  "$Bundles": {
+    "Game2": "4.1.1.97",
+    "System.Runtime": "1.0.0.0",
+    "VRage": "4.1.1.97"
+  },
+  "$Type": "Game2:Keen.Game2.Simulation.StreamedUI.Categories.BlockGroupDefinitionObjectBuilder",
+  "$Value": {
+    "Guid": "e8f288d4-a676-5701-b5ab-967fda47318f",
+    "Name": "Hose Connector",
+    "Order": 11,
+    "Subcategories": [
+      {
+        "Key": "24087d20-4bf4-50d5-b318-8ed1654e2878",
+        "Value": "60ccbebe-d1e2-4ff5-8c01-13b9c711a998"
+      }
+    ],
+    "BlockKinds": []
+  }
+}

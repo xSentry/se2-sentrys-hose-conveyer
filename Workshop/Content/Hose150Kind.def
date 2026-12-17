@@ -1,0 +1,20 @@
+{
+  "$Bundles": {
+    "Game2": "4.1.1.97",
+    "System.Runtime": "1.0.0.0",
+    "VRage": "4.1.1.97"
+  },
+  "$Type": "Game2:Keen.Game2.Simulation.StreamedUI.Categories.BlockKindDefinitionObjectBuilder",
+  "$Value": {
+    "Guid": "2c1405b1-e74b-5065-beec-6a179f35ae69",
+    "Name": "Hose Connector",
+    "Description": "Connect inventories across two grids without locking them together. R switches between 25 m and 150 m reels. Both fit 0.5 m conveyor ports. F to grab, F again to attach or drop. F on the yellow switch to rewind.",
+    "OrderingPriority": 0,
+    "BlockGroups": [
+      {
+        "Key": "d3095554-ae66-52c8-8297-d2eacf5e8126",
+        "Value": "e8f288d4-a676-5701-b5ab-967fda47318f"
+      }
+    ]
+  }
+}

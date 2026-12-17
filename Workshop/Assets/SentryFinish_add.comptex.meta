@@ -1,0 +1,45 @@
+{
+  "$Bundles": {
+    "Game2": "4.1.1.97",
+    "System.Runtime": "1.0.0.0",
+    "VRage": "4.1.1.97"
+  },
+  "$Type": "VRage:Keen.VRage.ContentPipeline.Metafiles.MetaData",
+  "$Value": {
+    "AssetID": "07ac77e7-d570-5b6b-9faa-56ad723e0d9d",
+    "InternalItems": [
+      {
+        "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Structure.FileInfoMetaDataItem",
+        "FileHash": "b8JSc/3cQNnkW0uDFFnRPw=="
+      },
+      {
+        "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Features.AssetProcessing.AssetProcessingMetaDataItem",
+        "ProcessorInfo": {
+          "Version": 5,
+          "Identifier": "P_TEXTURE"
+        },
+        "ContentFiles": {
+          "MainOutput": {
+            "FileHash": "hQptOLOW3I+gEz8nPOalVA==",
+            "FileName": "SentryFinish_add.dds"
+          },
+          "AdditionalOutputs": []
+        },
+        "Problems": [],
+        "DependenciesHashes": [
+          {
+            "Guid": "58281682-786c-5223-89a2-18473df6e84a",
+            "Hash": "djm9vSU4c7JgwjEH6oe5rQ=="
+          },
+          {
+            "Guid": "aa524acf-9017-43ff-a5d8-48fcbc48cade",
+            "Hash": "E2F4WNDjGuFUSsMF7Y6tEQ=="
+          }
+        ],
+        "AssetHash": "b8JSc/3cQNnkW0uDFFnRPw==",
+        "OverrideDetachedState": false,
+        "IgnoredErrors": "None"
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "$Bundles": {
+    "Game2": "4.1.1.97",
+    "System.Runtime": "1.0.0.0",
+    "VRage": "4.1.1.97"
+  },
+  "$Type": "VRage:Keen.VRage.ContentPipeline.Metafiles.MetaData",
+  "$Value": {
+    "AssetID": "abb2898d-2a65-51c0-9431-37d4feababed",
+    "InternalItems": [
+      {
+        "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Structure.FileInfoMetaDataItem",
+        "FileHash": "ISfR4LFj9ynxP/H3JEdFrQ=="
+      },
+      {
+        "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Features.AssetProcessing.AssetProcessingMetaDataItem",
+        "ProcessorInfo": {
+          "Version": 40,
+          "Identifier": "P_MODEL"
+        },
+        "ContentFiles": {
+          "MainOutput": {
+            "FileHash": "XjcncT2thjULssrtO2fo5Q==",
+            "FileName": "Hose50Deformed.vrm"
+          },
+          "AdditionalOutputs": []
+        },
+        "Problems": [],
+        "DependenciesHashes": [
+          {
+            "Guid": "02806320-5b30-54be-98ec-8669dcad4ae3",
+            "Hash": "HTuzRziK+yfHH7sgjYo1iA=="
+          },
+          {
+            "Guid": "4578f952-e39d-56bc-af5f-1d71d73d1313",
+            "Hash": "8ylaoDvNZ8JtRpv+xnwdkg=="
+          },
+          {
+            "Guid": "84efda7b-5054-5ccf-bc1d-1eddb74ac067",
+            "Hash": "w/gdMqCRYBVrmy2Ew1LwVA=="
+          },
+          {
+            "Guid": "b8b3a0ed-d0d8-5e83-9622-e0d4fb74e4a1",
+            "Hash": "td1EMPEPpaNZMq3kWMBe6Q=="
+          },
+          {
+            "Guid": "cc8ca9ee-7587-480e-89ac-d6b75202c2ee",
+            "Hash": "sxzh0Yc4bXPas8d14LVoag=="
+          }
+        ],
+        "AssetHash": "ISfR4LFj9ynxP/H3JEdFrQ==",
+        "OverrideDetachedState": false,
+        "IgnoredErrors": "None"
+      }
+    ]
+  }
+}
