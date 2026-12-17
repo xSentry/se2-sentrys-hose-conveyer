@@ -55,6 +55,9 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
     {
         internal Bridge? display;
         internal Bridge? simulation;
+        internal CharacterComponent? wearer;
+        internal bool backpackTransition;
+        internal Vector3D transitionBody;
         internal Port? held;
         internal Hose hose = new();
         internal Reel reel = new();
@@ -62,7 +65,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         internal readonly Route route=new(),roller=new();
         internal readonly List<System.Numerics.Vector3> lastClear=[];
         internal bool showPayout;
-        internal const int LockCompleteMs=362+152;
+        internal const int LockCompleteMs=Hose.LockCompleteMs;
         internal bool Locked => hose.Phase==HosePhase.Connected &&
             Environment.TickCount64-transitionStart>=LockCompleteMs;
         internal long obstructed;
@@ -177,7 +180,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         return sum;
     }
     private bool useDown, cancelDown;
-    private volatile bool captureUse, carryingInput;
+    private volatile bool captureUse, carryingInput, captureBackpack;
     private long lastUse;
     // Vanilla UseConveyorAction, effect 9c36070a-6bad-40dc-9dc7-a8514e5e8657.
     internal static readonly HighlightProperties ConveyorGlow=new(new ColorSRGB {PackedValue=218169343},3);
@@ -207,7 +210,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
     private Port? source => held ?? display?.A;
     private string message = "";
     private long expires;
-    private WorldTransform camera;
+    private WorldTransform camera,renderCamera;
     private readonly HoseView view = new();
 
     public HosePlugin(PluginHost host)
@@ -232,9 +235,10 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
             hooks.Add(new Hook(typeof(Keen.Game2.Client.GameSystems.Interaction.UseTerminalAction).GetMethod("InteractPrimaryStart")!, UseInsteadOfInventory));
             hooks.Add(new Hook(typeof(Keen.Game2.Client.GameSystems.Interaction.UseTerminalAction).GetMethod("OnHover")!, TrackHover));
             InstallControls();
+            InstallBackpack();
             InstallPanel();
             InstallProgression();
-            Log("Ready. F to grab, F to attach or drop, F on rewind to retract.");
+            Log($"Ready. {config.Grab} to grab, attach or drop, {config.Backpack} for backpack, Ctrl+{config.Retract} to retract.");
         }
         catch (Exception error)
         {
@@ -514,9 +518,10 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         InputContext context, InputActionDefinition action, InputControl control, ControlActivation activation)
     {
         if (activation is not (ControlActivation.End or ControlActivation.Cancel) &&
-            captureUse && control is DigitalControl key && key.Input.Equals(useKey))
+            control is DigitalControl key && ((captureUse && key.Input.Equals(useKey)) ||
+            (captureBackpack && key.Input.Equals(backpackKey))))
         {
-            if(activation==ControlActivation.Start)Interlocked.Exchange(ref pendingUse,1);
+            if(activation==ControlActivation.Start && key.Input.Equals(useKey))Interlocked.Exchange(ref pendingUse,1);
             return;
         }
         original(context, action, control, activation);
@@ -548,7 +553,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
             if(!p.Registered || !p.Reel || p.Entity.TryGet<MechanicalBlockIndicatorComponent>() is not {} lamp)continue;
             bool connected=false;
             foreach(var l in lines)
-                if(l.display?.A.Entity==p.Entity && l.Locked){connected=true;break;}
+                if(l.display?.A.Entity==p.Entity && l.Locked || l.held?.Entity==p.Entity && l.hose.Phase==HosePhase.Backpack){connected=true;break;}
             bool power=p.Powered;
             bool changed=poweredLamps.TryGetValue(lamp,out _)!=power;
             if(changed){
@@ -569,10 +574,10 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
     private void SyncMesh(Session world)
     {
         var next = visible ? source?.Socket.Entity.TryGet<BlockRenderComponent>() : null;
-        if (visible && ((start+end)*.5-camera.Position).Length()<80+current.route.Length*.5 && source?.Socket.Entity.TryGet<BlockModelComponent>() is {} model)
+        if (visible && ((start+end)*.5-renderCamera.Position).Length()<80+current.route.Length*.5 && source?.Socket.Entity.TryGet<BlockModelComponent>() is {} model)
         {
             var contracts=world.Get<RenderContracts>();
-            reel.Rubber(contracts,model,Frame.Socket(source!),current.Routed,start,camera.Position);
+            reel.Rubber(contracts,model,Frame.Socket(source!),current.Routed,start,renderCamera.Position);
             reel.Move(contracts,nozzle,model,Frame.Socket(source!),current.Routed.Length);
         }
         else reel.Reset();
@@ -598,6 +603,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
     {
 
         highlight=null;selectedEnd=null;
+        captureBackpack=false;
 
         if (server == null) return;
         var engine = Singleton<VRageCore>.Instance.Engine;
@@ -613,14 +619,16 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
             carryingInput = captureUse = false;
             return;
         }
-        camera = eye.Data.GetWorldTransform();
+        renderCamera = camera = eye.Data.GetWorldTransform();
         var keys = devices?.Keyboard;
         var control = world.Get<ClientPlayersSessionComponent>()?.LocalPlayerController;
         var character = control?.ControlledEntities.FirstOrDefault(c=>c.Controllable?.Entity.TryGet<CharacterComponent>()!=null).Controllable?.Entity;
         localBody=character?.TryGet<CharacterComponent>();
         if(localBody!=null)TrackPlayer(character!.Data.GetWorldTransform().Position);
-        bool onFoot = character?.TryGet<CharacterComponent>() != null &&
-            (character.Data.GetWorldTransform().Position - camera.Position).Length() <= 2.8;
+        var topEntity = control?.GetTopControllable()?.Entity;
+        bool onFoot = localBody != null && topEntity != null &&
+            (topEntity == character || topEntity == character?.TryGet<ToolsComponent>()?.CurrentTool);
+        if(onFoot)camera=GripView(localBody!,renderCamera);
         bool active = onFoot && window.IsActive && !window.ShowCursor;
         bool ctrl = keys?.GetDigitalState(KeyboardInputs.Control)==true;
         bool pressed=Press(keys?.GetDigitalState(useKey)==true,ref useDown);
@@ -628,6 +636,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         bool use=active && (pressed || queued) && Environment.TickCount64-lastUse>120;
         if(use)lastUse=Environment.TickCount64;
 
+        bool backpackPress=Press(keys?.GetDigitalState(backpackKey)==true,ref backpackDown) && !ctrl;
         bool cancel = Press(ctrl && keys!.GetDigitalState(retractKey),ref cancelDown) && active;
         RefreshFields(world);
         Refresh(world);
@@ -660,6 +669,12 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
             if(releasing) ReleaseSide(ref display);
             if(resumeOnClient) { resumeOnClient=false; StartRewind(unlock:true); }
             ValidateLine();
+            if(hose.Phase==HosePhase.Backpack && (!onFoot || line.wearer!=localBody || held?.Powered!=true))
+            {
+                StartRewind();
+                BackpackNotice("Backpack disconnected");
+            }
+            if(hose.Phase!=HosePhase.Backpack)line.wearer=null;
             if(!onFoot && hose.Phase==HosePhase.Carrying) StartRewind();
             if(!releasing) UpdatePose();
             SyncMesh(world);
@@ -692,6 +707,12 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         }
         for(int i=lines.Count-1;i>=0;i--)
             if(lines[i]!=current && lines[i].hose.Phase==HosePhase.Stowed && lines[i].deployed==null) lines.RemoveAt(i);
+        captureBackpack=active && !ctrl && !releasing &&
+            (hose.Phase==HosePhase.Carrying || lines.Exists(l=>l.hose.Phase==HosePhase.Backpack));
+        if(backpackPress && captureBackpack)
+        {
+            if(ToggleBackpack(world,localBody!))return;
+        }
         if(releasing) {carryingInput=captureUse=false;return;}
 #if !HOSE_SMOKE
         if(!active) {carryingInput=captureUse=false;return;}
@@ -763,6 +784,8 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
             double used=Math.Max(current.Routed.Length,(end-start).Length());
             var remaining=$"{Math.Max(0,hose.Length-used):0.0} m left";
             string action=$"{UseGlyph} {(fits?"Attach":"Drop")} hose    ·    {remaining}";
+            if(!lines.Exists(l=>l.hose.Phase==HosePhase.Backpack))
+                action+=$"\n{BackpackGlyph} Attach to backpack";
             if(!aim.Button && receiver!=null && receiver!=held!)
             {
                 var face=Frame.Socket(receiver);
@@ -910,6 +933,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
 
     private void BeginPickup(Frame from)
     {
+        current.backpackTransition=false;
         current.handTime=0;
         current.handSpin=default;
         if(hose.Phase==HosePhase.Stowed){current.route.Clear();current.cable.Reset();current.cableTime=0;}
@@ -1034,7 +1058,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         bool following=false;
         var lastPose=nozzle with {Origin=nozzle.Origin+(start-current.lastOrigin)};
         bool free=hose.Phase is HosePhase.Dropped or HosePhase.Carrying;
-        bool linking=hose.Phase is HosePhase.Connecting or HosePhase.Connected;
+        bool linking=hose.Phase is HosePhase.Backpack or HosePhase.Connecting or HosePhase.Connected;
         if(free || linking){
             current.lastClear.Clear();
             if(current.route.Length>0 &&
@@ -1044,6 +1068,9 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         double elapsed = Environment.TickCount64-motionTime;
         switch (hose.Phase)
         {
+            case HosePhase.Backpack:
+                nozzle=BackpackMotion(BackpackPose(current.wearer!));
+                break;
             case HosePhase.Carrying:
 #if HOSE_SMOKE
                 var gameCamera=camera;
@@ -1059,6 +1086,15 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
                 var towards=feed/Math.Max(.001,feed.Length());
                 double relief=face.Size>1?.44:.86;
                 var tail=towards-hand.Out*(relief*Vector3D.Dot(towards,hand.Out)+.21)+hand.Right*.09-hand.Up*.21;
+                // A reel behind the player feeds past the right arm. Point
+                // the strain relief outboard so it cannot enter the chest.
+                if(localBody!=null)
+                {
+                    var suit=Frame.At(localBody.Entity.Data.GetWorldTransform(),1);
+                    double behind=Vector3D.Dot(suit.Origin-start,suit.Out);
+                    double bias=Hose.Rewind(behind/.85);
+                    tail=tail*(1-bias)+(-suit.Right*.48-suit.Out*.85-suit.Up*.15)*bias;
+                }
                 if(tail.Length()<.01)tail=hand.Right;
                 var target=hand.Along(tail,Vector3D.Cross(hand.Up*.98-hand.Out*.48,tail)) with {Origin=grip};
                 if(PhysicsField?.GetValue(port.Socket) is IPhysics obstacles)
@@ -1077,7 +1113,8 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
                     initial=initial with {Origin=initial.Origin+initial.Up*(.125*Hose.Rewind((ms-86)/120))};
                     ms-=181;
                 }
-                nozzle=Frame.Blend(initial,target,Hose.Rewind(ms/(current.unseating?255:current.fromCradle?196:137)));
+                nozzle=current.backpackTransition?BackpackMotion(target):
+                    Frame.Blend(initial,target,Hose.Rewind(ms/(current.unseating?255:current.fromCradle?196:137)));
                 TrackGrip(target,now);
                 break;
             case HosePhase.Dropped:
@@ -1154,8 +1191,8 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
             case HosePhase.Connected:
                 var socket = Frame.Socket(display!.B);
                 double clock=Environment.TickCount64-transitionStart;
-                double seat=Hose.Rewind((clock-240)/148);
-                double lockAngle=.52*Hose.Rewind((clock-362)/152);
+                double seat=Hose.SeatProgress(clock);
+                double lockAngle=Hose.LockRotation(clock);
                 var aligned=Seat(display.B,socket,seat);
                 nozzle=Frame.Blend(transitionFrom,aligned.Roll(current.indexAngle),Hose.Rewind(clock/258)).Roll(lockAngle);
                 sourcePivot = face.Origin;
@@ -1242,11 +1279,11 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
 
                 foreach(var line in lines)
                 {
-                    if(!line.visible || ((line.start+line.end)*.5-camera.Position).Length()>75+line.Routed.Length*.5) continue;
+                    if(!line.visible || ((line.start+line.end)*.5-renderCamera.Position).Length()>75+line.Routed.Length*.5) continue;
 
                     if(line.showPayout && (line.start-camera.Position).Length()<27)
                         line.reel.Panel(ui,line.face,false,Math.Clamp(1-(double)line.Routed.Length/line.hose.Length,0,1));
-                    view.Draw(ui,line.start,line.Routed,line.nozzle.Size,line.reel.DetailBegin,line.reel.DetailEnd);
+                    view.Draw(ui,line.start,BackpackRenderRoute(line),line.nozzle.Size,line.reel.DetailBegin,line.reel.DetailEnd);
                 }
 
             }

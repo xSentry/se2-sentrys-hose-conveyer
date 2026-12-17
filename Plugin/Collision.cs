@@ -1,5 +1,6 @@
 using V=System.Numerics.Vector3;
 using Keen.VRage.Core;
+using Keen.VRage.Core.Game.Data;
 using Keen.VRage.Core.Game.GameSystems.Queries;
 using Keen.VRage.Physics;
 using Keen.VRage.Physics.Colliders;
@@ -89,6 +90,7 @@ public sealed partial class HosePlugin
         return desired with {Origin=eye};
     }
 
+    private readonly Route carryGuide=new();
     private readonly Line preview=new();
     private static Frame Seat(Port port,Frame socket,double seat) =>
         new(socket.Origin+socket.Out*(Frame.HoseSize*.119+.125*(1-seat)-(port.Face==null?.022:.004)),
@@ -98,18 +100,23 @@ public sealed partial class HosePlugin
     // The preview has its own contact pins and never moves the player's grip.
     private bool CanSeat(Port reelPort,Port receiver,bool force=false)
     {
+        return CanRouteTo(reelPort,Seat(receiver,Frame.Socket(receiver),1),force);
+    }
+
+    private bool CanRouteTo(Port reelPort,Frame target,bool force,bool backpack=false)
+    {
         var face=Frame.Socket(reelPort);
         preview.lastOrigin=current.lastOrigin;
         preview.start=face.Outlet;
-        preview.nozzle=Seat(receiver,Frame.Socket(receiver),1);
+        preview.nozzle=target;
         preview.end=preview.nozzle.Point(0,Frame.Tail,0);
         preview.hose.Select(hose.Length);
         if(force)preview.nextProbe=0;
-        RouteHose(reelPort,face,preview);
+        RouteHose(reelPort,face,preview,backpack);
         return preview.obstructed==0 && preview.route.Length>0 && hose.InReach(preview.route.Length);
     }
 
-    private void RouteHose(Port port,Frame face,Line? probe=null)
+    private void RouteHose(Port port,Frame face,Line? probe=null,bool backpack=false)
     {
         var current=probe??this.current;
         var start=current.start;
@@ -170,7 +177,7 @@ public sealed partial class HosePlugin
         var bow=HoseView.Local(-face.Up);
         if(Math.Abs(V.Dot(tip,bow))>.96f*tip.Length())bow=HoseView.Local(face.Right);
         if(hose.Phase==HosePhase.Retracting)sag*=.25f;
-        bool freeHead=probe!=null || current.Locked || !guiding && (hose.Phase==HosePhase.Dropped || hose.Phase==HosePhase.Carrying && now-transitionStart>455);
+        bool freeHead=hose.Phase==HosePhase.Backpack || probe!=null || current.Locked || !guiding && (hose.Phase==HosePhase.Dropped || hose.Phase==HosePhase.Carrying && now-transitionStart>455);
         bool ClearHead()=>!freeHead || path.ClearsHead(tip,HoseView.Local(current.nozzle.Up));
         bool clear=path.Solve(a,b,tip,HoseView.Local(down),movement,radius,hose.Length,sag,Cast,Gravity,bow:bow,reel:hose,fall:fall) && ClearHead();
 #if HOSE_SMOKE
@@ -179,6 +186,29 @@ public sealed partial class HosePlugin
         if((step>0 && step<14 || step==97 && display!=null) && clientChecks%15==0)
             Log($"Route {hose.Phase} collider={sphere!=null} clear={clear} span={tip.Length():F2} arc={path.Length:F2} pins={path.Contacts}");
 #endif
+        if(hose.Phase==HosePhase.Carrying && !guiding && !current.backpackTransition && localBody!=null)
+        {
+            var suit=Frame.At(localBody.Entity.Data.GetWorldTransform(),1);
+            var torso=HoseView.Local(suit.Origin+suit.Up*(localBody.EyeHeight-.4)-start);
+            if(V.Dot(torso-a,HoseView.Local(suit.Out))>.55f &&
+               (!clear || path.PassesNear(torso,.53f)))
+            {
+                var guide=torso+HoseView.Local(-suit.Right*.62-suit.Out*.38);
+                if(Cast(b,tip)>=1 && carryGuide.SolveBoot(a,guide,b,tip,radius,hose.Length,Cast,sag,Gravity,bow,hose,0)
+                    && carryGuide.ClearsHead(tip,HoseView.Local(nozzle.Up)))
+                {
+                    path.Prefix(carryGuide.Path,float.MaxValue);
+                    clear=true;
+                }
+            }
+        }
+        if(backpack || hose.Phase==HosePhase.Backpack)
+        {
+            var tail=HoseView.Local(nozzle.Up);
+            var torso=tip-tail*.72f;
+            if(V.Dot(a-tip,tail)<-.6f && (!clear || path.PassesNear(torso,.41f)))
+                clear=path.AroundBackpack(a,tip,tail,HoseView.Local(nozzle.Right),radius,Cast,sag,Gravity,bow,hose);
+        }
         // When the head enters its own guide the standard lead extends
         // beyond the ferrule. Shorten both leads together before routing.
         if(!clear && hose.Phase==HosePhase.Dropped)

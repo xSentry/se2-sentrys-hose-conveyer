@@ -12,9 +12,12 @@ namespace SentryHose;
 
 public sealed partial class HosePlugin
 {
-    private sealed record Settings(string Grab="F",string Retract="K",bool AutoRetract=true);
+    private sealed record Settings(string Grab="F",string Retract="K",bool AutoRetract=true,string Backpack="J");
     private Settings config=new();
-    private DigitalInput useKey=KeyboardInputs.F, retractKey=KeyboardInputs.K;
+    private DigitalInput useKey=KeyboardInputs.F, retractKey=KeyboardInputs.K, backpackKey=KeyboardInputs.J;
+    private bool backpackDown;
+    private string? backpackGlyph;
+    private string BackpackGlyph => backpackGlyph ??= backpackKey.ToUIString();
     private string? useGlyph;
     private string UseGlyph => useGlyph ??= useKey.ToUIString();
     private static DigitalInput Key(string name)
@@ -31,8 +34,8 @@ public sealed partial class HosePlugin
             if(File.Exists(path))
             {
                 var s=JsonSerializer.Deserialize<Settings>(File.ReadAllText(path))??new();
-                if(s.Grab==s.Retract)throw new InvalidDataException("Duplicate binding");
-                (useKey,retractKey)=(Key(s.Grab),Key(s.Retract));
+                if(s.Grab==s.Retract || s.Backpack==s.Grab || s.Backpack==s.Retract)throw new InvalidDataException("Duplicate binding");
+                (useKey,retractKey,backpackKey)=(Key(s.Grab),Key(s.Retract),Key(s.Backpack));
                 config=s;
             }
         }

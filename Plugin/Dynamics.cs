@@ -201,7 +201,7 @@ public sealed partial class HosePlugin
                 var body=new DEntityContext(world.Scene,h.Body);
                 if(!body.TryGet<InstanceBind<Entity>>(out var bind) || bind.Instance is not {} entity)continue;
                 bool player=entity.TryGet<CharacterComponent>()!=null;
-                if(player && (hose.Phase==HosePhase.Carrying || Environment.TickCount64-motionTime<180))continue;
+                if(player && (hose.Phase is HosePhase.Backpack or HosePhase.Carrying || Environment.TickCount64-motionTime<180))continue;
                 var n=Local((Vector3D)h.SeparatingNormal);
                 if(n.LengthSquared()<.5f)continue;
                 n=V.Normalize(n);
