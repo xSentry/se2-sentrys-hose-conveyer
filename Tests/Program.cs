@@ -6,6 +6,9 @@ static void Require(bool condition, string rule)
     if (!condition) throw new InvalidOperationException(rule);
 }
 
+Require(Hose.SeatProgress(240)==0 && Hose.SeatProgress(388)==1, "axial seating interval");
+Require(Hose.LockRotation(362)==0 && Hose.LockRotation(438)==.26 &&
+    Hose.LockRotation(Hose.LockCompleteMs)==.52 && Hose.LockRotation(1000)==.52, "coupling twist and hold");
 var hose = new Hose();
 foreach (int length in new[] { 10, 20, 5, 25, 150 })
 {
@@ -14,6 +17,12 @@ foreach (int length in new[] { 10, 20, 5, 25, 150 })
     Require(!hose.CanAttach(2,true,true,true), "grab first");
     hose.Grab();
     hose.Select(length == 5 ? 10 : 5);
+    Require(!hose.Wear(length+1,true,true) && !hose.Wear(2,false,true) && !hose.Wear(2,true,false), "backpack needs reach, power and clearance");
+    Require(hose.Wear(length,true,true), "clip to backpack");
+    hose.Leave();
+    Require(hose.Phase==HosePhase.Backpack && !hose.CanAttach(2,true,true,true), "wearing frees hands");
+    hose.Unclip();
+    Require(hose.Phase==HosePhase.Carrying, "unclip into hand");
     hose.Leave();
     Require(hose.Phase == HosePhase.Dropped && !hose.CanAttach(2,true,true,true), "drop");
     hose.Recover();
@@ -49,6 +58,29 @@ foreach (int length in new[] { 10, 20, 5, 25, 150 })
     Require(Hose.Rewind(-1)==0 && Hose.Rewind(.5)==.5 && Hose.Rewind(2)==1, "rewind curve");
     hose.Reset();
 }
+foreach(int metres in new[]{25,150})
+{
+    var wearable=new Hose();
+    wearable.Select(metres);
+    wearable.Grab();
+    var packRoute=new Route();
+    var tip=Vector3.UnitZ*4;
+    foreach(var field in new[]{Vector3.Zero,-Vector3.UnitY*9.81f})
+    {
+        Require(packRoute.AroundBackpack(Vector3.UnitZ*.4f,tip,Vector3.UnitZ,Vector3.UnitX,.081f,
+            (_,_)=>1,.5f,_=>field,-Vector3.UnitY,wearable),"backpack reverse bend");
+        var drawn=new Route();
+        var movedTip=tip+new Vector3(.06f,.04f,.16f);
+        Require(drawn.Follow(packRoute.Path,movedTip,0) && drawn.Path[^1]==movedTip &&
+            drawn.Path[0]==Vector3.Zero && packRoute.Path[^1]==tip,"render tracks the backpack independently");
+        Require(!packRoute.PassesNear(tip-Vector3.UnitZ*.72f,.41f),"clear the torso");
+    }
+    Require(wearable.Wear(packRoute.Length,true,true),"wear routed hose");
+    wearable.Retract();
+    wearable.Unclip();
+    Require(wearable.Phase==HosePhase.Retracting,"rewind ends backpack access");
+}
+Console.WriteLine("Backpack reach, release and shoulder routing passed.");
 var vertices = new Vector3[Tube.Capacity];
 foreach (var direction in new[] { Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ })
 {

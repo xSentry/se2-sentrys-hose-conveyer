@@ -902,6 +902,39 @@ internal sealed class Route
         }
     }
 
+    internal bool PassesNear(Vector3 center,float radius)
+    {
+        for(int i=1;i<Path.Count;i++)
+        {
+            var delta=Path[i]-Path[i-1];
+            float t=Vector3.Dot(center-Path[i-1],delta)/Math.Max(1e-10f,delta.LengthSquared());
+            if(Vector3.DistanceSquared(center,Path[i-1]+delta*Math.Clamp(t,0,1))<radius*radius)return true;
+        }
+        return false;
+    }
+
+    // When the wearer faces the reel, bring the line around a shoulder
+    // before turning into the rear-facing coupling.
+    internal bool AroundBackpack(Vector3 entry,Vector3 tip,Vector3 tail,Vector3 side,float radius,
+        Cast cast,float sag,Func<Vector3,Vector3> gravity,Vector3 bow,Hose reel)
+    {
+        var knee=tip+tail*.26f;
+        if(cast(tip,knee)<1)return false;
+        if(Vector3.Dot(entry-tip,side)<0)side=-side;
+        for(int i=0;i<2;i++,side=-side)
+        {
+            Clear();
+            pins.Add(entry);
+            pins.Add(tip-tail*.76f+side*.56f);
+            pins.Add(knee+side*.56f);
+            pins.Add(knee);
+            if(Solve(entry,knee,tip,default,default,radius,reel.Length,sag,cast,gravity,
+                boot:true,bow:bow,reel:reel) && ClearsHead(tip,tail) && Length<=reel.Length)return true;
+        }
+        Clear();
+        return false;
+    }
+
     internal bool SolveBoot(Vector3 entry,Vector3 foot,Vector3 knee,Vector3 end,float radius,float limit,Cast cast,float sag,Func<Vector3,Vector3> gravity,Vector3 bow,Hose reel,float fall)
     {
         Clear();
@@ -913,7 +946,7 @@ internal sealed class Route
         float radius,float limit,float sag,Cast cast,Func<Vector3,Vector3>? gravity=null,bool boot=false,Vector3 bow=default,Hose? reel=null,float fall=0)
     {
         Path.Clear();Length=0;
-        // A parked boot has two explicit support points. Every other
+        // Fixed guides have explicit support points. Every other
         // solve starts with the direct span, even if a detour was valid.
         if(!boot){pins.Clear();pins.Add(entry);pins.Add(exit);}
         int added=0;

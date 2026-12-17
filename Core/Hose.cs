@@ -1,6 +1,6 @@
 namespace SentryHose;
 
-internal enum HosePhase { Stowed, Carrying, Dropped, Retracting, Connecting, Connected, Releasing }
+internal enum HosePhase { Stowed, Carrying, Backpack, Dropped, Retracting, Connecting, Connected, Releasing }
 
 // Only the adapter knows about world entities, replication and inventory graphs.
 internal sealed class Hose
@@ -18,6 +18,18 @@ internal sealed class Hose
     internal void Grab()
     {
         if (Phase == HosePhase.Stowed) Phase = HosePhase.Carrying;
+    }
+
+    internal bool Wear(double span, bool powered, bool clear)
+    {
+        if (Phase != HosePhase.Carrying || !powered || !clear || !InReach(span)) return false;
+        Phase = HosePhase.Backpack;
+        return true;
+    }
+
+    internal void Unclip()
+    {
+        if (Phase == HosePhase.Backpack) Phase = HosePhase.Carrying;
     }
 
     internal void Leave()
@@ -57,6 +69,11 @@ internal sealed class Hose
     // Ease out both hanging depth and transverse waves as the drum empties.
     // Measure against the taut route so slack never counts against itself.
     internal int Taper => Length<=25 ? 5 : 30;
+    internal const int LockCompleteMs=362+152;
+    internal const double LockAngle=.52;
+    internal static double SeatProgress(double ms) => Rewind((ms-240)/148);
+    internal static double LockRotation(double ms) => LockAngle*Rewind((ms-362)/152);
+
     internal double Freedom(double remaining) => Rewind(remaining/Taper);
     internal double Sag(double span)
     {
