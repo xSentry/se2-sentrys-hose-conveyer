@@ -31,6 +31,17 @@ TestResults/
 *.swp
 *~
 
+# Blender review renders and local field test reports
+/Assets/cradle-*.png
+/Assets/gauge-*.png
+/Assets/heavy-*.png
+/Assets/light-*.png
+/Assets/pull-*.png
+/Assets/review-*.png
+/Assets/shoe-detail.png
+/Assets/shoes.png
+/Tests/Live-*.md
+
 # Local tools and OS files
 /.claude/settings.local.json
 .idea/
