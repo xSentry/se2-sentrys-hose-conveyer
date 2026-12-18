@@ -15,14 +15,23 @@ internal sealed class Hose
 
     internal bool InReach(double span) => span >= 0 && span <= Length;
 
+    // A moving outlet changes the bend at both ends of a taut run.
+    // Account for that extra arc without pulling a slack line straight
+    // or making a sudden correction across a wrapped obstacle.
+    internal double DropReach(float arc,float chord)
+    {
+        double bend=Math.Max(0,arc-chord);
+        return Length-.004-Math.Min(bend,Math.Max(0,Length-chord)+.025);
+    }
+
     internal void Grab()
     {
         if (Phase == HosePhase.Stowed) Phase = HosePhase.Carrying;
     }
 
-    internal bool Wear(double span, bool powered, bool clear)
+    internal bool Wear(double span, bool powered, bool clear, bool heavy=false)
     {
-        if (Phase != HosePhase.Carrying || !powered || !clear || !InReach(span)) return false;
+        if (heavy || Phase != HosePhase.Carrying || !powered || !clear || !InReach(span)) return false;
         Phase = HosePhase.Backpack;
         return true;
     }
@@ -49,6 +58,19 @@ internal sealed class Hose
         double t = Math.Clamp(fraction, 0, 1);
         return t * t * (3 - 2 * t);
     }
+
+    // Finish pulling the wrapped line before indexing the wide flange.
+    // The last phase is pure translation along the machined guide.
+    internal static (double travel,double align,double fold) HeavyReturn(double ms,double duration)
+    {
+        double approach=duration-390;
+        double index=Math.Min(970,approach*.65);
+        return (Rewind(ms/(approach-index)),Rewind((ms-approach+index)/index),
+            Rewind((ms-approach)/390));
+    }
+
+    internal static double SupportLift(double into,double facing,double fraction)
+        =>facing<.55 || into<=0 ? 0 : (into*(1-Math.Clamp(fraction,0,1))+.002)/facing;
 
     internal bool CanAttach(double span, bool compatible, bool separate, bool available) =>
         Phase == HosePhase.Carrying && InReach(span) && compatible && separate && available;

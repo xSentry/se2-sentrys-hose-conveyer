@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Numerics;
 
 namespace SentryHose;
@@ -27,25 +28,28 @@ internal sealed class Route
     }
     // Keep a continuous terminal span during contact transitions. Move
     // only the last free section and sweep it at the full hose radius.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal bool MoveTail(IReadOnlyList<Vector3> previous,Vector3 tip,Vector3 tail,Cast cast,float limit)
     {
         if(previous.Count<3)return false;
         var delta=tip-previous[^1];
-        if(delta.LengthSquared()>.0064f)return false;
+        // Spread larger throws over more than the terminal bend.
+        if(delta.LengthSquared()>.36f)return false;
+        float window=.72f+delta.Length()*2.5f;
         float span=0;
         int first=previous.Count-1;
-        while(first>1 && span<.72f){
+        while(first>1 && span<window){
             span+=Vector3.Distance(previous[first],previous[first-1]);
             first--;
         }
-        if(span<.22f)return false;
+        if(span<.22f || span<delta.Length()*3)return false;
         Clear();
         for(int i=0;i<=first;i++)Add(previous[i]);
         float arc=0;
         for(int i=first+1;i<previous.Count;i++){
             var a=previous[i-1];var b=previous[i];
             float d=Vector3.Distance(a,b);
-            int steps=Math.Max(1,(int)MathF.Ceiling(d/.055f));
+            int steps=Math.Max(1,(int)MathF.Ceiling(d/(HeavyHead?.115f:.055f)));
             for(int j=1;j<=steps;j++){
                 float s=(float)j/steps,t=Math.Clamp((arc+d*s)/span,0,1);
                 var old=Vector3.Lerp(a,b,s);
@@ -103,7 +107,8 @@ internal sealed class Route
     // count cannot teleport the displayed cable. End collars stay seated.
     private readonly List<Vector3> prior=new(), goals=new();
     internal int ResetAt;
-    internal void Ease(Route target,float dt,float limit,Cast cast,Vector3 up,bool carrying=false)
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    internal void Ease(Route target,float dt,float limit,Cast cast,Vector3 up,bool carrying=false,bool worn=false)
     {
         if(target.Path.Count<2){Clear();return;}
         ResetAt=0;
@@ -150,7 +155,7 @@ internal sealed class Route
         for(int i=1;i<target.Path.Count;i++){
             var a=target.Path[i-1];var b=target.Path[i];
             float len=Vector3.Distance(a,b);
-            int steps=Math.Max(1,(int)MathF.Ceiling(len/.112f));
+            int steps=Math.Max(1,(int)MathF.Ceiling(len/(HeavyHead?.19f:.112f)));
             for(int k=1;k<=steps;k++){
                 float u=(float)k/steps,d=arc+u*len,t=d/target.Length;
                 while(j<prior.Count-1){
@@ -160,7 +165,7 @@ internal sealed class Route
                 }
                 var from=Vector3.Lerp(prior[j-1],prior[j],Math.Clamp((old*t-cursor)/Math.Max(.00001f,Vector3.Distance(prior[j-1],prior[j])),0,1));
                 var goal=Vector3.Lerp(a,b,u);
-                float fade=Math.Clamp((Math.Min(d,target.Length-d)-.07f)/.26f,0,1);
+                float fade=Math.Clamp((Math.Min(d,target.Length-d)-.07f)/(worn?.13f:.26f),0,1);
                 var desired=goal;
                 if(height>0 && fade>.9f && d>.38f){
                     float along=Vector3.Dot(goal-prior[0],axis);
@@ -173,12 +178,15 @@ internal sealed class Route
                 }
                 var delta=from+motion*(t*t*(3-2*t))-desired;
                 var carried=desired+delta*(fade*fade*(3-2*fade));
-                var p=carried+Contact.Limit((desired-carried)*(1-hold),dt*7);
+                var p=carried+Contact.Limit((desired-carried)*(1-hold),dt*(worn?4:7));
                 float rise=Vector3.Dot(desired-from,up);
                 if(d<.38f)p=goal;
                 // Never ratchet a released span upward each tick when the
                 // straight blend crosses a lip. Use its swept support point.
-                else if(!carrying && delta.LengthSquared()>.006f && cast(from,goal)<1)p=goal;
+                else if(!carrying && Vector3.DistanceSquared(from,p)>.0004f){
+                    float hit=cast(from,p);
+                    if(hit<1)p=Vector3.Lerp(from,p,Math.Max(0,hit-.01f));
+                }
                 else if(carrying && fade>.9f && rise>.14f && (rise>.32f || cast(from,desired)<1)){
                     // When a lateral run changes to an overhead run, climb on
                     // the clear side of the obstacle before crossing its edge.
@@ -226,24 +234,177 @@ internal sealed class Route
             }
             arc+=len;
         }
-        for(int pass=0;pass<5;pass++){
-            for(int i=2;i<Path.Count-2;i++){
-                var a=Path[i-1];var b=Path[i+1];var p=Path[i];
-                var next=Vector3.Lerp(p,(a+b)*.5f,.64f);
+        relaxed.Clear();relaxed.AddRange(Path);
+        for(int pass=0;pass<(worn?1:5);pass++){
+            bool changed=false;
+            for(int i=2;i<relaxed.Count-2;i++){
+                var p=relaxed[i];
+                // Dampen deviations from the contact curve. Averaging the
+                // curve itself flattens its shoulders into the support.
+                var offset=(relaxed[i-1]-goals[i-1]+(relaxed[i+1]-goals[i+1]))*.5f;
+                var next=Vector3.Lerp(p,goals[i]+offset,.64f);
                 if(Vector3.DistanceSquared(p,next)<.00004f)continue;
-                if(cast(p,next)>=1 && cast(a,next)>=1 && cast(next,b)>=1)Path[i]=next;
+                relaxed[i]=next;changed=true;
             }
+            if(!changed)break;
+        }
+        for(int i=2;i<Path.Count-2;i++){
+            var next=relaxed[i];
+            if(next!=Path[i] && cast(Path[i],next)>=1 && cast(Path[i-1],next)>=1 && cast(next,Path[i+1])>=1)
+                Path[i]=next;
         }
         Length=0;for(int i=1;i<Path.Count;i++)Length+=Vector3.Distance(Path[i-1],Path[i]);
         // Interpolation must not feed new hose after release. Allow the
         // residual wave to decay as the contact layout changes.
-        if(!carrying)limit=Math.Min(limit,Math.Max(target.Length+.18f,old-3*dt));
+        if(!carrying && !worn)limit=Math.Min(limit,Math.Max(target.Length+.18f,old-3*dt));
         if(Length>limit)Prefix(target.Path,float.MaxValue);
+    }
+
+    // A ribbed hose resists curvature over a physical length. Work in arc
+    // coordinates so contacts with many short segments have the same bending
+    // stiffness as an isolated corner between two long straight spans.
+    private readonly List<float> bendArc=new();
+    internal void SpreadBends(Cast cast,float limit,Vector3 tail)
+    {
+        if(Path.Count<3 || !float.IsFinite(tail.X))return;
+        float reach=HeavyHead?.78f:.57f;
+        float step=reach/9;
+        var tip=Path[^1];
+        bendArc.Clear();bendArc.Add(0);
+        for(int i=1;i<Path.Count;i++)
+            bendArc.Add(bendArc[^1]+Vector3.Distance(Path[i-1],Path[i]));
+        Vector3 Sample(float s){
+            int i=bendArc.BinarySearch(s);
+            if(i>=0)return Path[i];
+            i=~i;
+            if(i==0)return Path[0];
+            if(i==Path.Count)return tip;
+            return Vector3.Lerp(Path[i-1],Path[i],(s-bendArc[i-1])/(bendArc[i]-bendArc[i-1]));
+        }
+        // Keep the socket and coupling tangents. Ignore gentle catenaries.
+        float start=Math.Max(bendArc[1],HeavyHead?.55f:.34f);
+        float stop=Math.Min(bendArc[^2],Length-(HeavyHead?.29f:.18f));
+        // Budget actual capsule checks, including retries, on dense routes.
+        int copied=0,budget=420;
+        float remaining=limit-Length;
+        Span<Vector3> samples=stackalloc Vector3[96];
+        Span<Vector3> curve=stackalloc Vector3[96];
+        Span<Vector3> outward=stackalloc Vector3[96];
+        for(int i=1;i<Path.Count-1 && budget>0;i++){
+            float s=bendArc[i];
+            if(s<start+step*3 || s>stop-step*3)continue;
+            var incoming=Path[i]-Path[i-1];var outgoing=Path[i+1]-Path[i];
+            float dot=Vector3.Dot(incoming,outgoing);
+            if(dot>0 && dot*dot>.99995f*incoming.LengthSquared()*outgoing.LengthSquared())continue;
+            float Sharpness(float at){
+                var p=Sample(at);
+                var a=p-Sample(at-2*step);var b=Sample(at+2*step)-p;
+                return 1-Vector3.Dot(a,b)/Math.Max(1e-8f,a.Length()*b.Length());
+            }
+            if(Sharpness(s)<.085f)continue;
+            // Group close turns so an S bend or both sides of a railing
+            // share one solution. Bound the scratch window and query count.
+            float lo=Math.Max(start,s-1.6f*reach),last=s;
+            for(int j=i+1;j<Path.Count-1 && bendArc[j]<last+2*reach &&
+                bendArc[j]<lo+8.5f*reach && bendArc[j]<stop-step*3;j++){
+                if(Sharpness(bendArc[j])>=.085f)last=bendArc[j];
+            }
+            float hi=Math.Min(stop,last+1.6f*reach);
+            int n=(int)MathF.Ceiling((hi-lo)/step);
+            float dx=(hi-lo)/n;
+            for(int j=0;j<=n;j++)samples[j]=Sample(lo+dx*j);
+            // Triangular kernel with symmetric support. Fade to the exact
+            // guide at each join so an accepted bend cannot move a fitting.
+            for(int j=0;j<=n;j++){
+                int width=Math.Min(9,Math.Min(j,n-j));
+                var sum=Vector3.Zero;
+                for(int k=1;k<=width;k++)
+                    sum+=((samples[j+k]-samples[j])+(samples[j-k]-samples[j]))*(width+1-k);
+                float t=width/9f;
+                curve[j]=samples[j]+sum*(t*t*(3-2*t)/((width+1)*(width+1)));
+            }
+            for(int j=1;j<n;j++)
+                outward[j]=2*curve[j]-curve[j-1]-curve[j+1];
+            // If smoothing cuts through a support, spread its reaction
+            // over the adjacent hose instead of pinning one sharp vertex.
+            bool valid=false;
+            float extra=0;
+            for(int pass=0;pass<6;pass++){
+                if(budget<n)break;
+                budget-=n;
+                int blocked=-1;
+                float most=0;
+                extra=lo-hi;
+                for(int j=1;j<=n;j++){
+                    var a=curve[j-1];var b=curve[j];
+                    extra+=Vector3.Distance(a,b);
+                    if(!HeadClearance(a,b,tip,tail)){blocked=-2;break;}
+                    if(cast(a,b)>=1)continue;
+                    if(blocked<0)blocked=j;
+                    for(int k=j-1;k<=j;k++){
+                        float d=Vector3.DistanceSquared(samples[k],curve[k]);
+                        if(d>most){most=d;blocked=k;}
+                    }
+                }
+                if(blocked==-1){valid=extra<=remaining+.00001f;break;}
+                if(blocked<=0 || blocked>=n || most<1e-8f)break;
+                // Project the original support onto the nearest part of
+                // the new arc. Material can slide over a rail as it bends.
+                float depth=0;
+                Vector3 push=default;
+                int center=blocked;
+                int first=bendArc.BinarySearch(lo+dx*(blocked-6));
+                if(first<0)first=~first;
+                for(int m=first;m<Path.Count && bendArc[m]<=lo+dx*(blocked+6);m++){
+                    int k=(int)MathF.Round((bendArc[m]-lo)/dx);
+                    if(k<1 || k>=n)continue;
+                    float best=float.MaxValue;
+                    Vector3 correction=default;
+                    int at=k;
+                    for(int j=Math.Max(1,k-6);j<=Math.Min(n,k+6);j++){
+                        var d=curve[j]-curve[j-1];var v=Path[m]-curve[j-1];
+                        float t=Math.Clamp(Vector3.Dot(v,d)/Math.Max(1e-10f,d.LengthSquared()),0,1);
+                        var gap=v-d*t;
+                        if(gap.LengthSquared()>=best)continue;
+                        best=gap.LengthSquared();correction=gap;at=t>.5f?j:j-1;
+                    }
+                    if(best<=depth || Vector3.Dot(correction,outward[k])<=0)continue;
+                    depth=best;push=correction;center=at;
+                }
+                if(depth<1e-9f)break;
+                blocked=center;
+                push*=1+.012f/MathF.Sqrt(depth);
+                for(int j=1;j<n;j++){
+                    float t=Math.Abs(j-blocked)/(float)Math.Min(8,j<blocked?blocked:n-blocked);
+                    if(t<1)curve[j]+=push*((1-t*t)*(1-t*t));
+                }
+            }
+            // Reject a bend that would cross a thin wall on its way
+            // to a clear final pose.
+            for(int j=1;valid && j<n;j++){
+                if(Vector3.DistanceSquared(samples[j],curve[j])<(HeavyHead?.30f*.30f:.15f*.15f))continue;
+                valid=budget-- > 0 && cast(samples[j],curve[j])>=1;
+            }
+            if(!valid){
+                while(i+1<Path.Count-1 && bendArc[i+1]<last+reach*.5f)i++;
+                continue;
+            }
+            if(copied==0)anchors.Clear();
+            while(copied<Path.Count && bendArc[copied]<lo)anchors.Add(Path[copied++]);
+            for(int j=0;j<=n;j++)anchors.Add(curve[j]);
+            while(copied<Path.Count && bendArc[copied]<=hi)copied++;
+            remaining-=extra;start=hi;i=copied-1;
+        }
+        if(copied==0)return;
+        while(copied<Path.Count)anchors.Add(Path[copied++]);
+        Path.Clear();Length=0;
+        foreach(var point in anchors)Add(point);
     }
 
     // A rotating free coupling can compress many stations into one crease.
     // Replace short folds with clear chords, then round the joins. Each
     // replacement lies inside the original length budget by construction.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal void RelaxDrop(Cast cast,Vector3 tail)
     {
         if(Path.Count<6 || Length<.35f)return;
@@ -254,6 +415,23 @@ internal sealed class Route
             offset+=Vector3.Distance(Path[first],Path[first-1]);
             first--;
         }
+        // The guide already distributes ordinary turns. Decimating it to
+        // short chords each frame would put a kink back at every rail.
+        int crease=-1;
+        for(int i=first+1;i<last-1;i++){
+            var a=Path[i]-Path[i-1];var b=Path[i+1]-Path[i];
+            if(Vector3.Dot(a,b)<.82f*a.Length()*b.Length()){crease=i;break;}
+        }
+        if(crease<0)return;
+        // A fold next to the handle must not rebuild a supported bend
+        // several metres away. Retain the approach up to the fold itself.
+        float approach=0;
+        int begin=crease;
+        while(begin>first && approach<.55f){
+            approach+=Vector3.Distance(Path[begin],Path[begin-1]);
+            begin--;
+        }
+        first=begin;
         // Keep both terminal segments intact and check the coupling shell
         // as well as the game colliders. Never take a shortcut through it.
         float Sweep(Vector3 a,Vector3 b)=>HeadClearance(a,b,tip,tail)?cast(a,b):0;
@@ -294,6 +472,76 @@ internal sealed class Route
         if(!valid)Prefix(prior,float.MaxValue);
     }
 
+    // The swept guide reserves room for a sphere at each fitting. Its
+    // clearance points are not physical lengths of rigid hose. Fit the
+    // visible centerline from the bore lip to the free span and back to
+    // the actual ferrule. Keep the collision and payout history untouched.
+    internal void FlexEnds(Route guide, Vector3 outward, float bore, Vector3 tail, bool heavy, Vector3 cutaway=default)
+    {
+        Clear();
+        var p=guide.Path;
+        if(p.Count<2)return;
+        float length=guide.Length;
+        var end=p[^1]-tail*((.13708f-(heavy?.115f:.122f))*1.5f);
+        // Fade into the authored parking curve when both bends overlap.
+        float blend=Math.Clamp((length-bore-.14f)/.55f,0,1);
+        float front=Math.Min(bore+(heavy?.78f:.54f),length*.54f);
+        float back=Math.Min(heavy?.52f:.33f,length*.44f);
+        // The Heavy guide is scalloped towards the central dock. Use the
+        // same angular profile as inlet() in build_models.py. Blend it out
+        // on axial pulls where the bend direction is poorly defined.
+        if(heavy && cutaway!=default){
+            var pull=guide.At(front)-p[0];
+            pull-=outward*Vector3.Dot(outward,pull);
+            float slope=Vector3.Dot(pull,cutaway)/Math.Max(.12f,pull.Length());
+            float cut=Math.Clamp(.5f+.5f*slope,0,1);
+            bore=Math.Max(0,bore-.36f*MathF.Pow(cut,1.6f)*Math.Min(1,pull.Length()/.12f));
+        }
+        float lip=Math.Min(bore,front*.94f);
+        var mouth=guide.At(lip);
+        var a=guide.At(front);
+        var b=guide.At(length-back);
+        var forward=guide.At(front+.04f)-guide.At(front-.04f);
+        var reverse=guide.At(length-back+.04f)-guide.At(length-back-.04f);
+        if(forward.LengthSquared()<1e-9f)forward=outward;
+        if(reverse.LengthSquared()<1e-9f)reverse=-tail;
+        float h=Vector3.Distance(mouth,a)*.35f;
+        float k=Vector3.Distance(b,end)*.39f;
+        Add(p[0]);
+        // Preserve the actual path in a partially closed or turning guide.
+        float walked=0;
+        for(int i=1;i<p.Count;i++){
+            walked+=Vector3.Distance(p[i-1],p[i]);
+            if(walked>=lip)break;
+            Add(p[i]);
+        }
+        Add(mouth);
+        Bend(mouth,mouth+outward*h,a-Vector3.Normalize(forward)*(.8f*h),a,lip,front);
+        walked=0;
+        for(int i=1;i<p.Count;i++){
+            walked+=Vector3.Distance(p[i-1],p[i]);
+            if(walked>=length-back)break;
+            if(walked>front)Add(p[i]);
+        }
+        Add(b);
+        Bend(b,b+Vector3.Normalize(reverse)*k,end+tail*k,end,length-back,length);
+
+        void Bend(Vector3 x,Vector3 c,Vector3 d,Vector3 y,float from,float to)
+        {
+            for(int j=1;j<24;j++){
+                float t=j/24f,u=1-t;
+                var point=x*(u*u*u)+c*(3*u*u*t)+d*(3*u*t*t)+y*(t*t*t);
+                if(blend<1){
+                    var original=guide.At(from+(to-from)*t);
+                    if(to==length)original+=(end-p[^1])*(t*t);
+                    point=Vector3.Lerp(original,point,blend);
+                }
+                Add(point);
+            }
+            Add(y);
+        }
+    }
+
     internal void Guide(Vector3 outward,Vector3 tip,Vector3 tail)
     {
         Clear();
@@ -304,6 +552,23 @@ internal sealed class Route
             Add(a*(3*u*u*t)+b*(3*u*t*t)+tip*(t*t*t));
         }
     }
+    // Match the parked U-bend between the corner inlet and the central ferrule.
+    // The straight lead grows as the coupling comes out of its cradle.
+    internal void HeavyCradle(Vector3 outward,Vector3 diagonal,float pull)
+    {
+        Clear();
+        const float radius=.149f*1.5f;
+        float run=.366f*1.5f*MathF.Sqrt(2);
+        Add(Vector3.Zero);
+        for(int i=0;i<=36;i++){
+            float a=i*MathF.PI/36;
+            float across=radius*(1-MathF.Cos(a))+(i>18?run-2*radius:0);
+            Add(outward*(pull+radius*MathF.Sin(a))+diagonal*across);
+            if(i==18)Add(outward*(pull+radius)+diagonal*(run-radius));
+        }
+        Add(outward*(pull-.01454f*1.5f)+diagonal*run);
+    }
+
     // A roller pays in the straight run while the ferrule turns in the
     // vertical plane. The final quarter circle matches the parked mesh.
     internal Vector3 Cradle(Vector3 outward,Vector3 up,double fraction)
@@ -334,7 +599,8 @@ internal sealed class Route
         return true;
     }
 
-    private static bool HeadClearance(Vector3 p,Vector3 q,Vector3 tip,Vector3 tail)
+    internal bool HeavyHead {get;set;}
+    private bool HeadClearance(Vector3 p,Vector3 q,Vector3 tip,Vector3 tail)
     {
         if(Vector3.DistanceSquared(p,tip)>1 && Vector3.DistanceSquared(q,tip)>1 && Vector3.DistanceSquared(p,q)<.09f)return true;
         var d=q-p;
@@ -342,6 +608,24 @@ internal sealed class Route
         bool Hits(Vector3 center,float radius){
             var closest=p+d*Math.Clamp(Vector3.Dot(center-p,d)/len,0,1);
             return Vector3.DistanceSquared(closest,center)<radius*radius;
+        }
+        if(HeavyHead){
+            // A wide, thin flange needs a disk test. A sphere around it
+            // would reject even the straight hose leaving its own ferrule.
+            float axial=Vector3.Dot(p-tip,tail);
+            float slope=Vector3.Dot(d,tail);
+            float lo=0,hi=1;
+            if(Math.Abs(slope)<1e-6f){
+                if(axial>-.125f || axial<-.59f)return true;
+            }else{
+                float a=(-.125f-axial)/slope,b=(-.59f-axial)/slope;
+                lo=Math.Max(0,Math.Min(a,b));hi=Math.Min(1,Math.Max(a,b));
+                if(lo>hi)return true;
+            }
+            var lateral=p-tip-tail*axial;
+            var step=d-tail*slope;
+            float t=Math.Clamp(-Vector3.Dot(lateral,step)/Math.Max(step.LengthSquared(),1e-12f),lo,hi);
+            return (lateral+step*t).LengthSquared()>.82f*.82f;
         }
         return !Hits(tip-tail*.211f,.195f) && !Hits(tip-tail*.375f,.269f);
     }
@@ -358,6 +642,20 @@ internal sealed class Route
         Clear();
         foreach(var p in samples)Add(p);
     }
+    internal void LiftTail(Vector3 offset)
+    {
+        if(Path.Count<2 || offset.LengthSquared()<1e-12f)return;
+        float window=Math.Min(Length,1.3f),arc=0;
+        for(int i=Path.Count-1;i>0 && arc<window;i--){
+            var old=Path[i];
+            var moved=old+offset*(float)Hose.Rewind(1-arc/window);
+            if(i<Path.Count-1)Length+=Vector3.Distance(moved,Path[i+1])-Vector3.Distance(old,Path[i+1]);
+            arc+=Vector3.Distance(old,Path[i-1]);
+            Length+=Vector3.Distance(moved,Path[i-1])-Vector3.Distance(old,Path[i-1]);
+            Path[i]=moved;
+        }
+    }
+
     internal Vector3 At(float distance)
     {
         for(int i=1;i<Path.Count;i++)
@@ -386,6 +684,7 @@ internal sealed class Route
     }
     // Sweep from both sides to find the near and far faces. Look for an
     // unobstructed pair of corners, then tighten against the inflated surface.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private bool Wrap(int index,float fraction,float radius,Vector3 outward,Cast cast,float limit,Vector3 up)
     {
         Vector3 a=pins[index],b=pins[index+1],delta=b-a;
@@ -413,7 +712,10 @@ internal sealed class Route
                     float mid=.5f*(low+high);
                     if(Open(rise*mid))high=mid;else low=mid;
                 }
-                var shift=rise*(high+radius*.42f);
+                // Long, taut spans skim the support at a shallow angle.
+                  // Avoid leaving a large air gap above the inflated deck.
+                  float clearance=len>16 && high<1 ? .14f : .42f;
+                  var shift=rise*(high+radius*clearance);
                 if(Open(shift) && Vector3.Distance(a,near+shift)+Vector3.Distance(far+shift,b)+Vector3.Distance(near,far)<limit){
                     pins.Insert(index+1,near+shift);
                     pins.Insert(index+2,far+shift);
@@ -506,7 +808,7 @@ internal sealed class Route
         for(int i=1;i<=n;i++)offsets[i]-=drift*((float)i/n);
     }
 
-    // For a uniform field solve L² - rise² = (2a sinh(horizontal / 2a))²
+    // For a uniform field solve LÃƒâ€šÃ‚Â² - riseÃƒâ€šÃ‚Â² = (2a sinh(horizontal / 2a))Ãƒâ€šÃ‚Â²
     // using the available payout. Sample by arc length, including slopes.
     internal static void Catenary(Vector3 chord,Vector3 acceleration,float payout,Span<Vector3> offsets)
     {
@@ -536,6 +838,7 @@ internal sealed class Route
     }
 
     // Round local support transitions only where the swept tube fits.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void AddLoaded(ReadOnlySpan<Vector3> samples,Cast cast)
     {
         for(int i=1;i<samples.Length-1;i++){
@@ -551,8 +854,12 @@ internal sealed class Route
                 left=Vector3.Lerp(left,p,.4f);
                 right=Vector3.Lerp(right,p,.4f);
             }
-            int steps=Math.Clamp((int)MathF.Ceiling(MathF.Acos(Math.Clamp(dot,-1,1))*
-                Math.Max(u.Length(),v.Length())/Math.Max(.0001f,Math.Min(u.Length(),v.Length()))*15),3,64);
+            // Quadratic Bezier chord error is |L - 2P + R| / (4 nÂ²).
+            // Sample by geometric error, independent of unequal leg lengths.
+            float error=(left-p+right-p).Length()*.25f;
+            float turn=MathF.Acos(Math.Clamp(dot,-1,1));
+            float ratio=Math.Max(u.Length(),v.Length())/Math.Max(.0001f,Math.Min(u.Length(),v.Length()));
+            int steps=Math.Clamp((int)MathF.Ceiling(Math.Max(MathF.Sqrt(error/.0008f),HeavyHead ? turn*4 : turn*15*ratio)),3,64);
             int before=Path.Count;
             float prior=Length;
             Add(left);
@@ -570,6 +877,7 @@ internal sealed class Route
     // Load the free runs *after* fitting the two rigid ends and clearing
     // obstacles. A constrained wrist or U-turn must not cancel every span.
     private readonly List<Vector3> anchors=new(128);
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void Drape(float limit,float sag,Cast cast,Func<Vector3,Vector3> gravity,Vector3 bow,Hose? reel)
     {
         float budget=limit-Length;
@@ -588,7 +896,7 @@ internal sealed class Route
             float len=delta.Length();
             if(len<.52f || budget<.0001f){Add(b);continue;}
             var axis=delta/len;
-            int n=Math.Clamp((int)MathF.Ceiling(len/.27f),16,320);
+            int n=Math.Clamp((int)MathF.Ceiling(len/(HeavyHead?.42f:.27f)),16,HeavyHead?160:320);
             var force=gravity(a);
             bool uniform=true;
             Vector3 Field(Vector3 point){
@@ -651,11 +959,17 @@ internal sealed class Route
             }
             // A narrow support can fall between stations. Raise only the
             // two neighbours of the blocked edge, preserving the rest.
+            if(dirty.Length<=n)dirty=new bool[n+32];
+            Array.Fill(dirty,true,1,n);
             for(int pass=0;pass<6;pass++){
                 bool clear=true;
                 for(int i=1;i<n;i++)nodes[i]=a+delta*((float)i/n)+loads[i];
                 for(int i=1;i<=n;i++){
+                    if(!dirty[i])continue;
+                    dirty[i]=false;
                     if(cast(nodes[i-1],nodes[i])>=1)continue;
+                    dirty[i-1]=dirty[i]=true;
+                    if(i<n)dirty[i+1]=true;
                     clear=false;
                     var p=a+delta*((float)(i-1)/n);var q=i==n?b:a+delta*((float)i/n);
                     float lo=0,hi=1;
@@ -696,7 +1010,8 @@ internal sealed class Route
 
     // Release the artificial supports at fillet boundaries. Keep the
     // short collars fixed and find actual support along the entire run.
-    private readonly List<Vector3> stations=new(), floor=new();
+    private bool[] dirty=[];
+    private readonly List<Vector3> stations=new(), floor=new(), relaxed=new();
     internal static bool InsideGuide(Vector3 p,Vector3 q,Vector3 axis,float depth,float radius)
     {
         float a=Vector3.Dot(p,axis),b=Vector3.Dot(q,axis);
@@ -706,6 +1021,7 @@ internal sealed class Route
 #if HOSE_SMOKE
     internal string SettleResult="";
 #endif
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal void Settle(float fall,float limit,Cast scene,Func<Vector3,Vector3> gravity,Hose reel)
     {
 #if HOSE_SMOKE
@@ -714,11 +1030,14 @@ internal sealed class Route
         if(fall<=0 || Length<1.1f || Path.Count<3)return;
         float free=(float)reel.Freedom(limit-Length);
         if(free<.001f)return;
+        // The global length limit is not a request to pay out every metre.
+        // Preserve the swept detour and allow local slack for the landing.
+        limit=Math.Min(limit,Length+Math.Clamp(Length*.32f,1.5f,4f));
         var tip=Path[^1];var axis=Vector3.Normalize(Path[^2]-tip);
         float cast(Vector3 p,Vector3 q)=>HeadClearance(p,q,tip,axis)?scene(p,q):0;
         stations.Clear();floor.Clear();
         stations.Add(Path[0]);
-        float step=Math.Max(.105f,Length/520);
+        float step=HeavyHead?Math.Max(.22f,Length/180):Math.Max(.105f,Length/360);
         float s=0;
         for(int i=1;i<Path.Count;i++){
             var a=Path[i-1];var b=Path[i];
@@ -779,10 +1098,17 @@ internal sealed class Route
         }
         // A thin rail can lie between probes. Back off just the affected
         // pair to its last clear height, then relax the adjacent slopes.
+        // An edge remains certified until one of its endpoints changes.
+        if(dirty.Length<=last)dirty=new bool[last+32];
+        Array.Fill(dirty,true,1,last);
         for(int pass=0;pass<10;pass++){
             bool clear=true;
             for(int i=1;i<=last;i++){
+                if(!dirty[i])continue;
+                dirty[i]=false;
                 if(cast(floor[i-1],floor[i])>=1)continue;
+                dirty[i-1]=dirty[i]=true;
+                if(i<last)dirty[i+1]=true;
                 clear=false;
                 float lo=0,hi=1;
                 for(int j=0;j<8;j++){
@@ -796,7 +1122,7 @@ internal sealed class Route
         // If a thin edge still splits two stations, keep just that
         // run on the original guide and reconnect on both sides.
         for(int i=1;i<=last;i++){
-            if(cast(floor[i-1],floor[i])>=1)continue;
+            if(!dirty[i] || cast(floor[i-1],floor[i])>=1)continue;
             int lo=i-1,hi=i;
             while(lo>0 && cast(floor[lo-1],stations[lo])<1)lo--;
             while(hi<last && cast(stations[hi],floor[hi+1])<1)hi++;
@@ -838,15 +1164,29 @@ internal sealed class Route
         floor.Clear();floor.AddRange(stations);last=floor.Count-1;
         // Line tension spreads a height change on either side of a
         // contact. Alternate directions to avoid dragging the line.
+        // Solve tension in scratch space. Only the resulting displacement
+        // and the two incident capsules need world queries. A blocked move
+        // keeps the previous support instead of cutting through the lip.
+        relaxed.Clear();relaxed.AddRange(floor);
         for(int pass=0;pass<16;pass++){
+            bool changed=false;
             for(int j=2;j<last-1;j++){
                 int i=(pass&1)==0?j:last-j;
-                var a=floor[i-1];var b=floor[i+1];var p=floor[i];
+                var p=relaxed[i];
                 if(Vector3.DistanceSquared(p,tip)<.018f)continue;
-                var next=Vector3.Lerp(p,(a+b)*.5f,.68f);
+                var next=Vector3.Lerp(p,(relaxed[i-1]+relaxed[i+1])*.5f,.68f);
                 if(Vector3.DistanceSquared(next,p)<.000001f)continue;
-                if(cast(p,next)>=1 && cast(a,next)>=1 && cast(next,b)>=1)floor[i]=next;
+                relaxed[i]=next;
+                changed=true;
             }
+            if(!changed)break;
+        }
+        for(int i=2;i<last-1;i++){
+            var p=floor[i];var next=relaxed[i];
+            if(p==next)continue;
+            float fraction=cast(p,next);
+            if(fraction<1)next=Vector3.Lerp(p,next,Math.Max(0,fraction-.01f));
+            if(next!=p && cast(floor[i-1],next)>=1 && cast(next,floor[i+1])>=1)floor[i]=next;
         }
         // Splitting a grazing sweep can put a station inside the contact
         // tolerance. Bridge that station or lift it just clear of the lip.
@@ -913,26 +1253,87 @@ internal sealed class Route
         return false;
     }
 
-    // When the wearer faces the reel, bring the line around a shoulder
-    // before turning into the rear-facing coupling.
-    internal bool AroundBackpack(Vector3 entry,Vector3 tip,Vector3 tail,Vector3 side,float radius,
-        Cast cast,float sag,Func<Vector3,Vector3> gravity,Vector3 bow,Hose reel)
+    // The player's collider can be excluded from world sweeps. Cover
+    // the helmet, torso and legs along the unrolled character vertical.
+    internal bool ClearsWearer(Vector3 tip,Vector3 tail,Vector3 up)
     {
-        var knee=tip+tail*.26f;
-        if(cast(tip,knee)<1)return false;
-        if(Vector3.Dot(entry-tip,side)<0)side=-side;
-        for(int i=0;i<2;i++,side=-side)
-        {
-            Clear();
-            pins.Add(entry);
-            pins.Add(tip-tail*.76f+side*.56f);
-            pins.Add(knee+side*.56f);
-            pins.Add(knee);
-            if(Solve(entry,knee,tip,default,default,radius,reel.Length,sag,cast,gravity,
-                boot:true,bow:bow,reel:reel) && ClearsHead(tip,tail) && Length<=reel.Length)return true;
+        var chest=tip-tail*.75f;
+        return !PassesNear(chest,.43f) && !PassesNear(chest+up*.38f,.37f) &&
+               !PassesNear(chest-up*.48f,.42f) && !PassesNear(chest-up*.92f,.37f);
+    }
+
+    // Keep the side in character space. A connector twisting in its socket
+    // or a few degrees of yaw across dead centre must not exchange shoulders.
+    internal struct Shoulder
+    {
+        private int side;
+        private float angle;
+        internal bool Wrapped {get;private set;}
+        internal bool Turning=>side!=0 && angle!=(side>0?0:MathF.PI);
+        internal void OtherSide(){
+            side=-side;angle=side>0?0:MathF.PI;
         }
+        internal Vector3 Update(Vector3 pull,Vector3 tail,Vector3 up,float dt,bool blocked)
+        {
+            var right=Vector3.Normalize(Vector3.Cross(tail,up));
+            float lateral=Vector3.Dot(pull,right),front=-Vector3.Dot(pull,tail);
+            float span=Math.Max(.001f,MathF.Sqrt(front*front+lateral*lateral));
+            bool active=Wrapped;
+            Wrapped=blocked || front>span*(active?.36f:.55f);
+            if(!Wrapped){side=0;return default;}
+            if(side==0){
+                side=lateral<0?-1:1;
+                angle=side>0?0:MathF.PI;
+            }
+            // On a committed turn pass over the helmet, never through the
+            // character. The dead band prevents repeated reversals at centre.
+            if(lateral*side<-.32f*span)side=-side;
+            float target=side>0?0:MathF.PI;
+            float step=Math.Clamp(dt,0,.05f)*5;
+            angle=MathF.Abs(target-angle)<=step?target:angle+MathF.CopySign(step,target-angle);
+            return right*(.62f*MathF.Cos(angle))+up*(1.12f*MathF.Sin(angle));
+        }
+    }
+
+    internal bool AroundBackpack(Vector3 entry,Vector3 tip,Vector3 tail,Vector3 offset,float radius,
+        Cast cast,float sag,Func<Vector3,Vector3> gravity,Vector3 bow,Hose reel,float forward=.91f)
+    {
+        var knee=tip+tail*.30f;
         Clear();
-        return false;
+        if(cast(tip,knee)<1)return false;
+        pins.Add(entry);
+        pins.Add(tip-tail*forward+offset);
+        pins.Add(knee+offset);
+        pins.Add(knee);
+        return Solve(entry,knee,tip,default,default,radius,reel.Length,sag,cast,gravity,
+            boot:true,bow:bow,reel:reel) && ClearsHead(tip,tail) && Length<=reel.Length;
+    }
+
+    // Keep only accepted ordinary wraps. Preview, emergency boot and hand
+    // retries use separate scratch pins. Stored points never certify clearance.
+    private readonly List<Vector3> supports=new(12);
+    internal void RememberWrap(bool accepted)
+    {
+        supports.Clear();
+        if(accepted && pins.Count>2)supports.AddRange(pins);
+    }
+    internal bool TryWrap(Vector3 entry,Vector3 exit,Vector3 end,Vector3 down,
+        float radius,float limit,float sag,Cast cast,Func<Vector3,Vector3> gravity,
+        Vector3 bow,Hose reel,float fall)
+    {
+        if(supports.Count<3 || Vector3.DistanceSquared(entry,supports[0])>.01f ||
+            Vector3.DistanceSquared(exit,supports[^1])>.64f || cast(entry,exit)>=1)return false;
+        pins.Clear();pins.Add(entry);
+        float length=entry.Length()+Vector3.Distance(exit,end);
+        for(int i=1;i<supports.Count;i++){
+            var next=i==supports.Count-1?exit:supports[i];
+            length+=Vector3.Distance(pins[^1],next);
+            if(length>limit || cast(pins[^1],next)<1)return false;
+            pins.Add(next);
+        }
+        // Re-run the normal fillet validation and let tension slide contacts.
+        return Solve(entry,exit,end,down,default,radius,limit,sag,cast,gravity,
+            bow:bow,reel:reel,fall:fall,warm:true) && Length<=limit;
     }
 
     internal bool SolveBoot(Vector3 entry,Vector3 foot,Vector3 knee,Vector3 end,float radius,float limit,Cast cast,float sag,Func<Vector3,Vector3> gravity,Vector3 bow,Hose reel,float fall)
@@ -942,15 +1343,14 @@ internal sealed class Route
         return Solve(entry,knee,end,default,default,radius,limit,sag,cast,gravity,boot:true,bow:bow,reel:reel,fall:fall);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal bool Solve(Vector3 entry,Vector3 exit,Vector3 end,Vector3 down,Vector3 shift,
-        float radius,float limit,float sag,Cast cast,Func<Vector3,Vector3>? gravity=null,bool boot=false,Vector3 bow=default,Hose? reel=null,float fall=0)
+        float radius,float limit,float sag,Cast cast,Func<Vector3,Vector3>? gravity=null,bool boot=false,Vector3 bow=default,Hose? reel=null,float fall=0,bool warm=false)
     {
         Path.Clear();Length=0;
-        // Fixed guides have explicit support points. Every other
-        // solve starts with the direct span, even if a detour was valid.
-        if(!boot){pins.Clear();pins.Add(entry);pins.Add(exit);}
+        if(!boot && !warm){pins.Clear();pins.Add(entry);pins.Add(exit);}
         int added=0;
-        for(int i=0;i<pins.Count-1;i++)
+        for(int i=0;!warm && i<pins.Count-1;i++)
         {
             float f=cast(pins[i],pins[i+1]);
             if(f>=1)continue;
@@ -1045,6 +1445,8 @@ internal sealed class Route
             Drape(limit,sag,cast,field,bow,reel);
             if(reel!=null)Settle(fall,limit,cast,field,reel);
         }
+        if(success && reel!=null && !boot && Length>1.3f)
+            SpreadBends(cast,limit,Vector3.Normalize(exit-end));
         if(!success){Path.Clear();Length=0;}
         return success;
     }

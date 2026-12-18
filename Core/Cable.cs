@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Numerics;
 
 namespace SentryHose;
@@ -48,20 +49,46 @@ internal sealed class Cable
     private Link[] links=[];
     private Vector3[] displacement=[];
     private int count;
-    private float half,invI;
+    private float half,invI,diameter,axial;
     private Vector3 lastTip,lastSpeed;
     internal readonly Route Shape=new();
     internal int Count=>count;
     internal Vector3 Center(int i)=>links[i].X;
     internal Vector3 Joint(int i)=>links[i].X+links[i].Arm;
     internal void Share(int i,Vector3 delta)=>links[i].V-=delta;
+    // Keep linear mass density independent of the number of links.
+    internal float LinkMass=>.25f*(2*half/.145f);
+    // Keep probes and contact velocities on the swept guide when tension
+    // has already reduced the visible wave amplitude to zero.
+    internal void Tauten()
+    {
+        Shape.Clear();Peak=0;
+        for(int i=0;i<count;i++){
+            ref var l=ref links[i];
+            l.X=l.Base;l.Arm=l.Rest;
+            l.V=l.W=default;
+        }
+    }
+
+    internal void Rest()
+    {
+        lastSpeed=default;
+        for(int i=0;i<count;i++){
+            ref var l=ref links[i];
+            l.V=l.W=l.Transport=default;
+        }
+    }
     internal float Peak{get;private set;}
     internal void Reset(){count=0;Shape.Clear();Peak=0;lastSpeed=default;}
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal void Fit(Route guide,Vector3 movement,float dt)
     {
         if(guide.Length<.32f){Reset();return;}
-        int n=Math.Clamp((int)MathF.Ceiling(guide.Length/.145f),4,1050);
+        // Scale the physics mesh with the tube. Render ribs remain independent.
+        diameter=guide.HeavyHead?.306f:.153f;
+        Shape.HeavyHead=guide.HeavyHead;
+        int n=Math.Clamp((int)MathF.Ceiling(guide.Length/(guide.HeavyHead?.24f:.145f)),4,1050);
         bool init=count==0 || movement.LengthSquared()>16 || dt>.15f;
         if(!init && n>count*.85f && n<count*1.14f)n=count;
         int old=init?0:count;
@@ -70,7 +97,8 @@ internal sealed class Cable
             displacement=new Vector3[n+25];
         }
         half=.5f*guide.Length/n;
-        invI=12/(4*half*half+3*.0765f*.0765f);
+        invI=12/(4*half*half+.75f*diameter*diameter);
+        axial=8/(diameter*diameter);
         // Re-index from the coupling when hose pays through the outlet.
         int keep=Math.Min(n,old);
         if(keep>0 && old!=n)Array.Copy(links,old-keep,links,n-keep,keep);
@@ -114,7 +142,7 @@ internal sealed class Cable
     internal Vector3 Hit(int i,Vector3 point,Vector3 normal,Vector3 surface,float overlap,float massRatio=0)
     {
         ref var l=ref links[i];
-        var push=Contact.Resolve(ref l.V,ref l.W,Unit(l.Arm,Vector3.UnitX),point-l.X,normal,surface-l.Transport,invI,342,.22f,.47f,massRatio);
+        var push=Contact.Resolve(ref l.V,ref l.W,Unit(l.Arm,Vector3.UnitX),point-l.X,normal,surface-l.Transport,invI,axial,.22f,.47f,massRatio);
         l.X+=normal*Math.Clamp(overlap,0,.045f);
         return push;
     }
@@ -130,6 +158,7 @@ internal sealed class Cable
     private float[] keys=[];
     private int[] order=[];
     private readonly List<(int,int)> pairs=[];
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void GatherPairs()
     {
         pairs.Clear();
@@ -144,14 +173,15 @@ internal sealed class Cable
         if(span.Z>span[k])k=2;
         for(int i=0;i<count;i++){keys[i]=links[i].X[k];order[i]=i;}
         Array.Sort(keys,order,0,count);
-        float reach=2*half+.166f;
+        float reach=2*half+diameter+.013f;
         for(int a=0;a<count;a++)for(int b=a+1;b<count && keys[b]-keys[a]<reach;b++){
             int i=order[a],j=order[b];
-            if(Math.Abs(i-j)*half*2<.34f)continue;
+            if(Math.Abs(i-j)*half*2<diameter*2.22f)continue;
             if(Vector3.DistanceSquared(links[i].X,links[j].X)<reach*reach)pairs.Add((i,j));
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void Separate()
     {
         foreach(var (i,j) in pairs){
@@ -165,10 +195,10 @@ internal sealed class Cable
             float t=Math.Clamp((ab*s+br)/bb,0,1);
             s=Math.Clamp((ab*t-ar)/aa,0,1);
             var d=r+da*s-db*t;
-            if(d.LengthSquared()>=.153f*.153f)continue;
+            if(d.LengthSquared()>=diameter*diameter)continue;
             var n=Unit(d,Unit(a.Before-b.Before,Vector3.UnitY));
             float wa=i==0 || i==count-1?0:1,wb=j==0 || j==count-1?0:1;
-            var offset=n*(Math.Min(.026f,.153f-d.Length())/Math.Max(1,wa+wb));
+            var offset=n*(Math.Min(.026f,diameter-d.Length())/Math.Max(1,wa+wb));
             // Resist sliding only while loaded, bounded by the normal correction.
             var slip=(a.X-a.Before)-(b.X-b.Before);
             offset-=Contact.Limit(slip-n*Vector3.Dot(slip,n),offset.Length()*.34f);
@@ -176,6 +206,7 @@ internal sealed class Cable
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal void Step(float dt)
     {
         if(count==0 || dt<=0)return;
@@ -195,7 +226,7 @@ internal sealed class Cable
             var axis=Vector3.Cross(u,v);
             float cos=Math.Clamp(Vector3.Dot(u,v),-1f,1f);
             float turn=MathF.Acos(cos);
-            float preferred=Math.Min(1.3f,2*half/.19f);
+            float preferred=Math.Min(1.3f,2*half/Math.Max(.19f,diameter));
             float extra=Math.Max(0,turn-preferred);
             var moment=(axis*48+Unit(axis,default)*(extra*extra*780))*dt;
             var relative=right.W-left.W;
@@ -237,6 +268,7 @@ internal sealed class Cable
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal void DrawPath(Route guide,float limit,Route.Cast? cast=null,float freedom=1)
     {
         Shape.Clear();
@@ -255,7 +287,11 @@ internal sealed class Cable
                 prev=d;
             }
         }
-        for(float weight=freedom;weight>.001f && weight>=freedom*.0625f;weight*=.5f){
+        // A blocked ripple should not require five full-chain retries.
+        // On the thick hose test one attenuated wave, then use the already
+        // swept guide if even the smaller motion crosses a support.
+        float minimum=freedom*(guide.HeavyHead?.5f:.0625f);
+        for(float weight=freedom;weight>.001f && weight>=minimum;weight*=.5f){
             Shape.Clear();
             float s=0;
             Shape.Add(default);
@@ -263,7 +299,7 @@ internal sealed class Cable
             for(int j=1;clear && j<guide.Path.Count;j++){
                 var a=guide.Path[j-1];var b=guide.Path[j];
                 float len=Vector3.Distance(a,b);
-                int steps=Math.Max(1,(int)MathF.Ceiling(len/.08f));
+                int steps=Math.Max(1,(int)MathF.Ceiling(len/(guide.HeavyHead?.15f:.08f)));
                 for(int k=1;k<=steps;k++){
                     float t=(float)k/steps,d=s+t*len;
                     float index=Math.Clamp(d/(2*half),0,count);
@@ -280,7 +316,8 @@ internal sealed class Cable
                     var moved=rest+delta*(weight*fade*fade*(3-2*fade));
                     // A wave can push an otherwise valid path through a corner.
                     // Check both the transverse sweep and the rendered span.
-                    bool displaced=Vector3.DistanceSquared(rest,moved)>1e-6f;
+                    bool displaced=Vector3.DistanceSquared(rest,moved)>(guide.HeavyHead?9e-6f:1e-6f);
+                    if(!displaced && guide.HeavyHead)moved=rest;
                     if(cast!=null && (displaced && cast(rest,moved)<1 ||
                         (displaced || previousMoved) && cast(Shape.Path[^1],moved)<1)){
                         clear=false;

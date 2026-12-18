@@ -51,33 +51,40 @@ internal sealed class Bellows
     internal readonly List<Rib> Parts=new(424);
     private readonly List<Vector3> centers=new(424);
     internal float Begin,End;
+    // Arc coordinate of each rib, including extra samples in tight bends.
+    private readonly List<float> stations=new(424);
+    internal float VisibleEnd(int count)=>count>=Parts.Count?End:
+        count<=0?Begin:Math.Min(End,stations[count-1]+Pitch*.5f);
 
-    private void Place(Vector3 center,Vector3 axis,int depth=0)
+    private float minCosine=.98163f;
+    private void Place(Vector3 center,Vector3 axis,float station,int depth=0)
     {
         if(Parts.Count>0 && depth<6){
             var prev=Parts[^1];
             // Bound the outside edge travel, including rotation. At 11 degrees
             // the two liner skirts still overlap by more than five millimetres.
-            if(Vector3.Dot(axis,prev.Axis)<.98163f){
+            if(Vector3.Dot(axis,prev.Axis)<minCosine ||
+                Vector3.DistanceSquared(center,prev.Center)>.026f*.026f){
                 var mid=prev.Axis+axis;
                 if(mid.LengthSquared()<1e-8f)
                     mid=Vector3.Cross(axis,Math.Abs(axis.Y)<.95f?Vector3.UnitY:Vector3.UnitX);
-                Place((prev.Center+center)*.5f,Vector3.Normalize(mid),depth+1);
-                Place(center,axis,depth+1);
+                Place((prev.Center+center)*.5f,Vector3.Normalize(mid),(stations[^1]+station)*.5f,depth+1);
+                Place(center,axis,station,depth+1);
                 return;
             }
         }
-        Parts.Add(new Rib(center,axis));
+        Parts.Add(new Rib(center,axis));stations.Add(station);
     }
 
-    internal void Fit(Route route,float nearest)
+    internal void Fit(Route route,float nearest,bool heavy=false,Vector3? collarAxis=null)
     {
+        minCosine=heavy?.9954f:.98163f;
         float length=route.Length;
         int n=(int)MathF.Ceiling(length/Pitch);
         int last=Math.Max(0,(int)MathF.Floor((length-nearest-4.5f)/Pitch));
         int first=Math.Min(n-1,(int)MathF.Ceiling((length-nearest+4.5f)/Pitch)-1);
         Begin=Math.Max(0,length-(first+1)*Pitch);End=length-last*Pitch;
-        Parts.Clear();centers.Clear();
+        Parts.Clear();centers.Clear();stations.Clear();
         int segment=1;
         float walked=0;
         var path=route.Path;
@@ -91,15 +98,22 @@ internal sealed class Bellows
                 walked+=gap;segment++;
             }
             var a=path[segment-1];var v=path[segment]-a;
-            centers.Add(a+v*((distance-walked)/v.Length()));
+            var point=a+v*((distance-walked)/v.Length());
+            // Extrapolate only outside the metal joint. Every visible rib
+            // follows the same bend as the continuous distant surface.
+            if(distance>length && collarAxis is {} outward)
+                point=path[^1]-outward*(distance-length);
+            centers.Add(point);
         }
         for(int i=4;i<centers.Count-4;i++){
             // Average the tangent over both sides of a contact, so one
             // polyline corner cannot open the outside of the bellows.
             var axis=centers[i+4]-centers[i-4];
+            if(collarAxis is {} collar && last==0 && i==centers.Count-5)
+                axis=-collar;
             if(axis.LengthSquared()<1e-8f)axis=centers[i+1]-centers[i];
             if(axis.LengthSquared()<1e-8f)axis=Parts.Count>0?Parts[^1].Axis:Vector3.UnitX;
-            Place(centers[i],Vector3.Normalize(axis));
+            Place(centers[i],Vector3.Normalize(axis),length-(first+4-i+.5f)*Pitch);
         }
     }
 }
