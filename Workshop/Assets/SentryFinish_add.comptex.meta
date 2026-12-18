@@ -20,7 +20,7 @@
         },
         "ContentFiles": {
           "MainOutput": {
-            "FileHash": "LrKmxifkmgW8XIA/77CU7Q==",
+            "FileHash": "0lNrUnLh2ZeHv3g/NcNFtA==",
             "FileName": "SentryFinish_add.dds"
           },
           "AdditionalOutputs": []
@@ -29,11 +29,11 @@
         "DependenciesHashes": [
           {
             "Guid": "47f927bd-e32f-588a-89bb-142edee505b2",
-            "Hash": "PduQlV94tRPb0lwBua0NVA=="
+            "Hash": "kJjU3ujhCG8rQpPd3EMaGA=="
           },
           {
             "Guid": "58281682-786c-5223-89a2-18473df6e84a",
-            "Hash": "djm9vSU4c7JgwjEH6oe5rQ=="
+            "Hash": "db+eY9ZFdHVX09JlBNOWNg=="
           },
           {
             "Guid": "aa524acf-9017-43ff-a5d8-48fcbc48cade",

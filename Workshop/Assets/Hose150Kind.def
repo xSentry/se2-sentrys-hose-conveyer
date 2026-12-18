@@ -9,7 +9,7 @@
     "Guid": "2c1405b1-e74b-5065-beec-6a179f35ae69",
     "Name": "Hose Connector",
     "Description": "Connect inventories across two grids without locking them together. R switches between 25 m and 150 m reels. Both fit 0.5 m conveyor ports. F to grab, F again to attach or drop. F on the yellow switch to rewind.",
-    "OrderingPriority": 0,
+    "OrderingPriority": 1,
     "BlockGroups": [
       {
         "Key": "d3095554-ae66-52c8-8297-d2eacf5e8126",

@@ -1,0 +1,79 @@
+{
+  "$Bundles": {
+    "Game2": "2.0.1.1811",
+    "System.Runtime": "1.0.0.0",
+    "VRage": "2.0.1.1811"
+  },
+  "$Type": "VRage:Keen.VRage.DCS.Definitions.EntityCompositeDefinitionObjectBuilder",
+  "$Value": {
+    "Guid": "4949178b-7ff4-5259-9124-919766de76b8",
+    "Components": {
+      "$DeltaEncoded": true,
+      "Keys": [
+        "b7bf405c-71aa-46a1-a5ec-4c690f2ab7e3",
+        "e58b8f69-45da-40d4-82b0-f1a82564a53a",
+        "d358358e-30b3-484a-b8b8-2e5568c7298b",
+        "bc5652a0-1296-4040-adc3-a2b9c35d5afc",
+        "a5c6ffb9-0fd1-446f-9cca-55be35350dbc",
+        "7cc3fa45-bb6b-4257-ac47-39c67aad958d",
+        "2f0bdcd9-210a-466c-b820-f92b542a205d",
+        "cba6a39c-6db6-4383-bb8b-7a0b123d5311",
+        "514ea872-efb8-4b84-9d15-c1422e469515",
+        "d8dfcef2-d737-49f8-9286-d5a7d8fcf537",
+        "46a4bb0c-f055-4ec0-89ab-cbc10d3575ec",
+        "fd79a4cb-d7c9-4bc8-91a4-8b7339bee9dc",
+        "4ec25dec-fcc4-483c-919f-6c812dbb35ad",
+        "d1e93d18-66a3-4c5b-a9c2-71612ee139af",
+        "4f2bc5f9-6a6d-4347-a1eb-5937cbce6727"
+      ],
+      "Changed": [
+        {
+          "Kind": "Update",
+          "Index": 2,
+          "Value": {
+            "Definition": "9beb5011-9e36-5961-860d-d6dbe5bf5139"
+          }
+        },
+        {
+          "Kind": "Update",
+          "Index": 3,
+          "Value": {
+            "Definition": "d88888e3-7a79-437b-8be3-68a74105136b"
+          }
+        },
+        {
+          "Kind": "Update",
+          "Index": 5,
+          "Value": {
+            "Definition": "4e471e2e-d300-4391-a87a-a85234d038a6"
+          }
+        },
+        {
+          "Kind": "Update",
+          "Index": 10,
+          "Value": {
+            "Definition": "385db5ab-666e-42e9-93a7-6abfc63ed8ec"
+          }
+        },
+        {
+          "Kind": "Update",
+          "Index": 11,
+          "Value": {
+            "Definition": "022761ab-10eb-46c5-8412-3912dc1a4505"
+          }
+        },
+        {
+          "Kind": "Insert",
+          "Index": 14,
+          "Value": {
+            "Definition": "fd45fa8e-625b-55eb-a9e7-0d803b027a2e",
+            "Type": "Game2:Keen.Game2.Simulation.WorldObjects.CubeBlocks.PowerableBlockComponent"
+          }
+        }
+      ],
+      "Removed": [
+        "4f2bc5f9-6a6d-4347-a1eb-5937cbce6727"
+      ]
+    }
+  }
+}

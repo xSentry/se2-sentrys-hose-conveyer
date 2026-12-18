@@ -1,0 +1,959 @@
+{
+  "$Bundles": {
+    "Game2": "4.0.0.950",
+    "System.Runtime": "1.0.0.0",
+    "VRage": "4.0.0.950"
+  },
+  "$Type": "VRage:Keen.VRage.ContentPipeline.Definitions.PartialDefinitionDiff",
+  "$Value": {
+    "BaseDefinition": "4496862c-b66f-455a-b2c5-335324701770",
+    "PartialDefinitionKind": "Copy",
+    "Manipulator": {
+      "Guid": "9beb5011-9e36-5961-860d-d6dbe5bf5139",
+      "Model": "{G}285af314-972b-579e-acc5-8a882c457b2b",
+      "FractureModel": "{G}b40a2150-9617-5208-bd1c-2b576955bc87",
+      "DamagedModel": "{G}3f3ebcd2-2d6e-5634-b792-9977a5c306bd",
+      "BuildProgressModels": [
+        {
+          "Key": "50ef0b04-eb14-4deb-8d24-9092513e02b3",
+          "Value": {
+            "BuildRatioLowerBound": 0,
+            "Model": "{G}b40a2150-9617-5208-bd1c-2b576955bc87",
+            "PartChanges": {
+              "_data": [
+                {
+                  "Key": "64b6404c-33a6-52c6-9b1b-bb120996d7c5",
+                  "Value": {
+                    "MeshPart": "Fracture_01-AtlasDecal_Trims01",
+                    "ShowPart": true,
+                    "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "cdb039a3-e952-5427-85fc-09b834b3aeec",
+                  "Value": {
+                    "MeshPart": "Fracture_01-ConveyorsAtlas",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "a83b299c-ced3-5ed3-8d36-ee2c45af5648",
+                  "Value": {
+                    "MeshPart": "Fracture_01-PaintedMetalColorable",
+                    "ShowPart": true,
+                    "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "d319b0b7-3d26-582b-9c38-6d1d8687acac",
+                  "Value": {
+                    "MeshPart": "Fracture_01-SentryFinish",
+                    "ShowPart": true,
+                    "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "18932348-60c2-56d1-b221-7e67a3f97145",
+                  "Value": {
+                    "MeshPart": "Fracture_02-ConveyorsAtlas",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "d6327e84-61f3-5259-b65a-3e1e33ad74f9",
+                  "Value": {
+                    "MeshPart": "Fracture_03-EmissiveGreen",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "83f4b5cf-6111-5a58-98d5-2e621e9b48c5",
+                  "Value": {
+                    "MeshPart": "Fracture_03-PaintedMetalColorable",
+                    "ShowPart": true,
+                    "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "0d913b6c-daa6-5543-8a1b-510ff87b8bba",
+                  "Value": {
+                    "MeshPart": "Fracture_03-SentryFinish",
+                    "ShowPart": true,
+                    "SetMaterial": "2a8225c1-df6c-41a7-ad6f-b58a77bdd88d",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "ab446c1d-400c-5541-9cf9-69433f52af15",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Spool_Chrome",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "efc2f345-8ab7-52f0-bacb-80eeede527f0",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Stowed_Rubber",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "f6f9cb3c-e7aa-5b9a-a3ee-69e591337b7e",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Stowed_SentryFinish",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "238994cb-4e16-5019-a170-2732ead2ceff",
+                  "Value": {
+                    "MeshPart": "Fracture_04-ConveyorsAtlas",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "0ef283d4-1204-56fa-99c5-2244c4710eef",
+                  "Value": {
+                    "MeshPart": "Fracture_05-ConveyorsAtlas",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "Key": "3162ba17-853f-4759-98c4-14ba8cc29db0",
+          "Value": {
+            "BuildRatioLowerBound": 0.1,
+            "Model": null,
+            "PartChanges": {
+              "_data": [
+                {
+                  "Key": "fa46290c-70cc-5f63-a7ea-32c6c4997291",
+                  "Value": {
+                    "MeshPart": "Fracture_01-AtlasDecal_Trims01",
+                    "ShowPart": true,
+                    "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "3acdb508-f14b-53ed-b528-411354af7867",
+                  "Value": {
+                    "MeshPart": "Fracture_01-ConveyorsAtlas",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "5a0158ff-e7a3-538e-8b56-981584781f25",
+                  "Value": {
+                    "MeshPart": "Fracture_01-PaintedMetalColorable",
+                    "ShowPart": true,
+                    "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "4c70bcc9-bdfe-5ace-8864-e0815a2e62cc",
+                  "Value": {
+                    "MeshPart": "Fracture_01-SentryFinish",
+                    "ShowPart": true,
+                    "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "d5740dea-9929-53db-82fe-5d79fa133572",
+                  "Value": {
+                    "MeshPart": "Fracture_02-ConveyorsAtlas",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "4e25039f-e9b8-5c0f-8fb7-ff772632390a",
+                  "Value": {
+                    "MeshPart": "Fracture_03-EmissiveGreen",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "2fead4f4-732d-5f13-92a5-bc97e1f5b2ed",
+                  "Value": {
+                    "MeshPart": "Fracture_03-PaintedMetalColorable",
+                    "ShowPart": true,
+                    "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "e91de51b-0544-5773-8a8c-8f758e8dc830",
+                  "Value": {
+                    "MeshPart": "Fracture_03-SentryFinish",
+                    "ShowPart": true,
+                    "SetMaterial": "d5d7f641-9756-4776-abb5-ffd52f2f80a8",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "4c0877b1-24bb-5b3b-915b-4fedf7c519b5",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Spool_Chrome",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "4ac84e98-edfc-5712-a4ec-bf0d0e0c6561",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Stowed_Rubber",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "2ecff10a-4d61-5ffd-ab4f-70183b73bd84",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Stowed_SentryFinish",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "299fa836-77be-5f00-b350-06bb66f85474",
+                  "Value": {
+                    "MeshPart": "Fracture_04-ConveyorsAtlas",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "41fd96c5-85e4-565f-954e-2e050f66100c",
+                  "Value": {
+                    "MeshPart": "Fracture_05-ConveyorsAtlas",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "Key": "85f0c0e0-268b-4bae-8341-d59754c8bbfd",
+          "Value": {
+            "BuildRatioLowerBound": 0.2,
+            "Model": null,
+            "PartChanges": {
+              "_data": [
+                {
+                  "Key": "3358c599-1d37-5e07-b254-f95ec1adce34",
+                  "Value": {
+                    "MeshPart": "Fracture_01-AtlasDecal_Trims01",
+                    "ShowPart": true,
+                    "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "1da977d1-ce91-50c5-9edd-8ca37b64a8e4",
+                  "Value": {
+                    "MeshPart": "Fracture_01-ConveyorsAtlas",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "9b7caa61-eb01-5be7-89ae-e97be095a65d",
+                  "Value": {
+                    "MeshPart": "Fracture_01-PaintedMetalColorable",
+                    "ShowPart": true,
+                    "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "95751575-4c56-51d7-9948-1ac5351534a0",
+                  "Value": {
+                    "MeshPart": "Fracture_01-SentryFinish",
+                    "ShowPart": true,
+                    "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "28b1d9a9-e26a-5428-b46a-45fdbf3448ff",
+                  "Value": {
+                    "MeshPart": "Fracture_02-ConveyorsAtlas",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "8e010705-f654-5677-9585-5f4e55719845",
+                  "Value": {
+                    "MeshPart": "Fracture_03-EmissiveGreen",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "0080aedb-daf8-5386-839e-c5fb9a1264a8",
+                  "Value": {
+                    "MeshPart": "Fracture_03-PaintedMetalColorable",
+                    "ShowPart": true,
+                    "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "3b655c5e-ad45-5fda-aa6d-158c91967958",
+                  "Value": {
+                    "MeshPart": "Fracture_03-SentryFinish",
+                    "ShowPart": true,
+                    "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "6417862d-b157-5e6b-b268-d641a1ebdbc8",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Spool_Chrome",
+                    "ShowPart": true,
+                    "SetMaterial": "9f97552e-a56c-4f5a-8c6c-3be96ab453f5",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "d91eae98-9011-502f-989d-96da4cd96f7f",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Stowed_Rubber",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "fd2c07f0-e076-50a6-85c6-df8a427d7bc4",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Stowed_SentryFinish",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "eb9e1e99-dac1-5069-b348-bf5604f30526",
+                  "Value": {
+                    "MeshPart": "Fracture_04-ConveyorsAtlas",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "60a4515e-e709-5fb4-bb74-545a44aa20d4",
+                  "Value": {
+                    "MeshPart": "Fracture_05-ConveyorsAtlas",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "Key": "302b9d33-5a89-43fa-8d3f-597a1896446a",
+          "Value": {
+            "BuildRatioLowerBound": 0.3,
+            "Model": null,
+            "PartChanges": {
+              "_data": [
+                {
+                  "Key": "f06762fa-6d76-5a74-bd58-60467201dba4",
+                  "Value": {
+                    "MeshPart": "Fracture_01-AtlasDecal_Trims01",
+                    "ShowPart": true,
+                    "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "66e46aca-8821-531b-8047-f82fe4f9c0e2",
+                  "Value": {
+                    "MeshPart": "Fracture_01-ConveyorsAtlas",
+                    "ShowPart": true,
+                    "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "365f8d6c-e0ed-5475-a7eb-5c1028aadb84",
+                  "Value": {
+                    "MeshPart": "Fracture_01-PaintedMetalColorable",
+                    "ShowPart": true,
+                    "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "38d62069-f3f0-5aa8-867a-ca3542ca8907",
+                  "Value": {
+                    "MeshPart": "Fracture_01-SentryFinish",
+                    "ShowPart": true,
+                    "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "3cfe1702-8b4d-52e2-942f-43cd5706dd26",
+                  "Value": {
+                    "MeshPart": "Fracture_02-ConveyorsAtlas",
+                    "ShowPart": true,
+                    "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "0a085b45-3931-5598-8e1e-cf3642ac62de",
+                  "Value": {
+                    "MeshPart": "Fracture_03-EmissiveGreen",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "bfc70a66-2cb0-5c59-8449-04301fad0c13",
+                  "Value": {
+                    "MeshPart": "Fracture_03-PaintedMetalColorable",
+                    "ShowPart": true,
+                    "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "5541b1f5-f653-59fc-bcce-3ca5fea29caf",
+                  "Value": {
+                    "MeshPart": "Fracture_03-SentryFinish",
+                    "ShowPart": true,
+                    "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "8a967607-16d1-5d1e-8ba2-676bd1686aca",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Spool_Chrome",
+                    "ShowPart": true,
+                    "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "841177c4-1006-5402-873a-64a2181d691d",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Stowed_Rubber",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "9779d3b0-dae3-5e34-87dc-d18b3cb7da3f",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Stowed_SentryFinish",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "609a70d5-bda3-5ed3-95e4-f7207a3476d7",
+                  "Value": {
+                    "MeshPart": "Fracture_04-ConveyorsAtlas",
+                    "ShowPart": true,
+                    "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "2f749698-0b4c-56e8-a4dc-8ea14503259f",
+                  "Value": {
+                    "MeshPart": "Fracture_05-ConveyorsAtlas",
+                    "ShowPart": true,
+                    "SetMaterial": "857c023a-0cbb-43e0-9af4-5ce18d9ab587",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "Key": "10f0904d-bf72-4cc8-ba01-9d1268e21eb0",
+          "Value": {
+            "BuildRatioLowerBound": 0.5333,
+            "Model": null,
+            "PartChanges": {
+              "_data": [
+                {
+                  "Key": "ea7bf6f6-ed84-5073-b46f-88bfd5b87529",
+                  "Value": {
+                    "MeshPart": "Fracture_01-AtlasDecal_Trims01",
+                    "ShowPart": true,
+                    "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "7f9dab01-09c4-5c95-ba45-184e4f42a8f0",
+                  "Value": {
+                    "MeshPart": "Fracture_01-ConveyorsAtlas",
+                    "ShowPart": true,
+                    "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "3903fe7a-ae87-5ee6-9181-e9d82a13b42d",
+                  "Value": {
+                    "MeshPart": "Fracture_01-PaintedMetalColorable",
+                    "ShowPart": true,
+                    "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "e27ecab3-536e-56ec-bb8d-86c960553e1a",
+                  "Value": {
+                    "MeshPart": "Fracture_01-SentryFinish",
+                    "ShowPart": true,
+                    "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "8e7f02a7-b7be-50de-9317-60f579f9463b",
+                  "Value": {
+                    "MeshPart": "Fracture_02-ConveyorsAtlas",
+                    "ShowPart": true,
+                    "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "35914ae0-9f41-596c-a8d8-1cac2a5d7460",
+                  "Value": {
+                    "MeshPart": "Fracture_03-EmissiveGreen",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "c6af38ec-d428-5049-bc42-34eac42d71f9",
+                  "Value": {
+                    "MeshPart": "Fracture_03-PaintedMetalColorable",
+                    "ShowPart": true,
+                    "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "f340b460-3c6a-5147-81ff-bab866a6ddd3",
+                  "Value": {
+                    "MeshPart": "Fracture_03-SentryFinish",
+                    "ShowPart": true,
+                    "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "75ace1a4-fc0c-53e6-af2a-c192f08e86aa",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Spool_Chrome",
+                    "ShowPart": true,
+                    "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "ea912548-f610-5333-b37d-0f9757d26b90",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Stowed_Rubber",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "11483fb6-8602-5918-bc6e-42dd5aaaff35",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Stowed_SentryFinish",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "f69b4edb-d698-5736-8e3d-b72f567cf12f",
+                  "Value": {
+                    "MeshPart": "Fracture_04-ConveyorsAtlas",
+                    "ShowPart": true,
+                    "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "4e4e2b78-7fb1-5fe7-b0cf-c0607f757283",
+                  "Value": {
+                    "MeshPart": "Fracture_05-ConveyorsAtlas",
+                    "ShowPart": true,
+                    "SetMaterial": "f49fee87-8abf-4faf-89d1-d49b9ef46a0b",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "Key": "135d1c7a-d827-4300-b713-b966b5e55eaa",
+          "Value": {
+            "BuildRatioLowerBound": 0.7667,
+            "Model": null,
+            "PartChanges": {
+              "_data": [
+                {
+                  "Key": "b3703abc-4e16-5bf5-88a3-1c215a31b803",
+                  "Value": {
+                    "MeshPart": "Fracture_01-AtlasDecal_Trims01",
+                    "ShowPart": true,
+                    "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "651a3b9a-0857-5440-ab6b-4f7af21fe6b5",
+                  "Value": {
+                    "MeshPart": "Fracture_01-ConveyorsAtlas",
+                    "ShowPart": true,
+                    "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "71698c79-97a8-535b-881c-869a8b37c7f5",
+                  "Value": {
+                    "MeshPart": "Fracture_01-PaintedMetalColorable",
+                    "ShowPart": true,
+                    "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "5f3d03ff-0e51-5610-b26d-83d176f85f20",
+                  "Value": {
+                    "MeshPart": "Fracture_01-SentryFinish",
+                    "ShowPart": true,
+                    "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "b5fb98e0-a158-5a30-95a5-3fbaa69e8eab",
+                  "Value": {
+                    "MeshPart": "Fracture_02-ConveyorsAtlas",
+                    "ShowPart": true,
+                    "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "6d658209-8b1e-5978-be07-94844518d98b",
+                  "Value": {
+                    "MeshPart": "Fracture_03-EmissiveGreen",
+                    "ShowPart": false,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "21759b06-9848-5eee-a6dd-cc49d43d7781",
+                  "Value": {
+                    "MeshPart": "Fracture_03-PaintedMetalColorable",
+                    "ShowPart": true,
+                    "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "1a073ae9-612a-5650-acee-157dd368a6b6",
+                  "Value": {
+                    "MeshPart": "Fracture_03-SentryFinish",
+                    "ShowPart": true,
+                    "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "5a3feb65-445a-5cb4-8537-b853db1dfe67",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Spool_Chrome",
+                    "ShowPart": true,
+                    "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "56cdf92c-4dfd-531c-998d-33aefbf3c240",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Stowed_Rubber",
+                    "ShowPart": true,
+                    "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "0d57027d-6a1c-5061-a33e-aec55bf29ffe",
+                  "Value": {
+                    "MeshPart": "Fracture_03-Stowed_SentryFinish",
+                    "ShowPart": true,
+                    "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "d3577444-2894-5c8c-8dec-ca31c02f2951",
+                  "Value": {
+                    "MeshPart": "Fracture_04-ConveyorsAtlas",
+                    "ShowPart": true,
+                    "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "190c321a-aca7-53b5-8c7b-505bf2f479f4",
+                  "Value": {
+                    "MeshPart": "Fracture_05-ConveyorsAtlas",
+                    "ShowPart": true,
+                    "SetMaterial": "851d4d6e-9ec8-467f-87a5-06ef06e97336",
+                    "ResetToSkinMaterial": false,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "Key": "2580ef6c-98ae-4ee3-a37f-f5cb059c0994",
+          "Value": {
+            "BuildRatioLowerBound": 1,
+            "Model": "{G}285af314-972b-579e-acc5-8a882c457b2b",
+            "PartChanges": {
+              "_data": [
+                {
+                  "Key": "6f23d92a-8b01-5533-85c6-a8230550d316",
+                  "Value": {
+                    "MeshPart": "PaintedMetalColorable",
+                    "ShowPart": true,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": true,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "0bbae332-d317-55f7-aeb1-8f9f54bf73db",
+                  "Value": {
+                    "MeshPart": "ConveyorsAtlas",
+                    "ShowPart": true,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": true,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "3aa28641-7326-529e-bbff-b188fa8a8394",
+                  "Value": {
+                    "MeshPart": "AtlasDecal_Trims01",
+                    "ShowPart": true,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": true,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "41fd809f-5b06-5ab1-b183-7c2353bcce1c",
+                  "Value": {
+                    "MeshPart": "EmissiveGreen",
+                    "ShowPart": true,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": true,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "acd087e1-5403-5d57-90f0-4723f45ee783",
+                  "Value": {
+                    "MeshPart": "SentryFinish",
+                    "ShowPart": true,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": true,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "fba31e4e-ef02-526e-a120-682d4f0a0676",
+                  "Value": {
+                    "MeshPart": "Stowed_SentryFinish",
+                    "ShowPart": true,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": true,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "e4fc440e-4543-515f-98a1-e9ad27e8e98b",
+                  "Value": {
+                    "MeshPart": "Stowed_Rubber",
+                    "ShowPart": true,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": true,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                },
+                {
+                  "Key": "fa37ae15-6c18-595f-afa6-d539b965fe67",
+                  "Value": {
+                    "MeshPart": "Spool_Chrome",
+                    "ShowPart": true,
+                    "SetMaterial": null,
+                    "ResetToSkinMaterial": true,
+                    "ApplyOnlyWhenDamaged": false
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "DefinitionType": "Game2:Keen.Game2.Simulation.WorldObjects.CubeBlocks.Models.BlockModelComponentDefinition",
+    "PriorityOverride": false
+  }
+}

@@ -1,7 +1,8 @@
 {
   "$Bundles": {
+    "Game2": "4.1.1.97",
     "System.Runtime": "1.0.0.0",
-    "VRage": "2.0.1.1701"
+    "VRage": "4.1.1.97"
   },
   "$Type": "VRage:Keen.VRage.ContentPipeline.Models.ModelAssetData",
   "$Value": {
@@ -76,7 +77,8 @@
           "EmissiveGreen",
           "SentryFinish",
           "Stowed_SentryFinish",
-          "Stowed_Rubber"
+          "Stowed_Rubber",
+          "Spool_Chrome"
         ],
         "Transformations": {
           "Translation": {
@@ -99,7 +101,8 @@
           "EmissiveGreen",
           "SentryFinish",
           "Stowed_SentryFinish",
-          "Stowed_Rubber"
+          "Stowed_Rubber",
+          "Spool_Chrome"
         ],
         "Transformations": {
           "Translation": {
@@ -139,7 +142,8 @@
     "SuggestedModelSize": null,
     "CollisionShapesAsset": {
       "AssetReference": "{G}cbf053d1-5927-4653-a0ff-9db744b9ae00",
-      "GroupsByFracture": []
+      "GroupsByFracture": [],
+      "GeneratePreciseCollider": true
     }
   }
 }

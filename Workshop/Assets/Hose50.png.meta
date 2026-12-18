@@ -10,7 +10,7 @@
     "InternalItems": [
       {
         "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Structure.FileInfoMetaDataItem",
-        "FileHash": "kwDByzJJ7WXhIh4qAwWmvA=="
+        "FileHash": "0hEeNYqGoPTA/kF6j4+LXQ=="
       },
       {
         "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Features.AssetProcessing.AssetProcessingMetaDataItem",
@@ -20,14 +20,14 @@
         },
         "ContentFiles": {
           "MainOutput": {
-            "FileHash": "etNmddvyv9HCKR1/kx/Egg==",
+            "FileHash": "ITAIYR8SdGxcd77m3koBYw==",
             "FileName": "Hose50.png"
           },
           "AdditionalOutputs": []
         },
         "Problems": [],
         "DependenciesHashes": [],
-        "AssetHash": "kwDByzJJ7WXhIh4qAwWmvA==",
+        "AssetHash": "0hEeNYqGoPTA/kF6j4+LXQ==",
         "OverrideDetachedState": false,
         "IgnoredErrors": "None"
       }

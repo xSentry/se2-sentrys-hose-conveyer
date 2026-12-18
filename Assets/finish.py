@@ -240,3 +240,6 @@ for key,tiles in maps.items():
     if img.ndim==3:img=img[:,:,::-1]
     assert cv2.imwrite(str(out/('SentryFinish_'+key+'.png')),img,[cv2.IMWRITE_PNG_COMPRESSION,2])
 
+from shoe_finish import build as build_shoe_finish
+build_shoe_finish()
+

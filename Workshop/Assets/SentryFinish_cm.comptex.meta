@@ -20,7 +20,7 @@
         },
         "ContentFiles": {
           "MainOutput": {
-            "FileHash": "GEOpsJNHjb8NTFvoIu6I3A==",
+            "FileHash": "MTtDlxNn3N6Jzt9AYVz1Ow==",
             "FileName": "SentryFinish_cm.dds"
           },
           "AdditionalOutputs": []
@@ -29,11 +29,11 @@
         "DependenciesHashes": [
           {
             "Guid": "18292dce-4bbd-5ef0-8502-eae1a119b5b6",
-            "Hash": "/I7kf1QkJNVrQeOQiF0h+A=="
+            "Hash": "aPCDyShkPXs4gyGZCHAxZw=="
           },
           {
             "Guid": "3ef60d60-e6ba-5d5e-98b2-aa838eca0255",
-            "Hash": "T8T2W65md/jpm3qv1UHYBA=="
+            "Hash": "eOBC2v7UM4j7K7DEbdhX0A=="
           },
           {
             "Guid": "b8c12ad6-a10b-4fdb-bbc0-8f2d655380f0",

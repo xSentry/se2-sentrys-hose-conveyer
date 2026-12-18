@@ -10,7 +10,7 @@
     "InternalItems": [
       {
         "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Structure.FileInfoMetaDataItem",
-        "FileHash": "I8Df9B//87zM+oAFYTOblw=="
+        "FileHash": "gdCJwp5f3UWJMiyQ0qkw1A=="
       },
       {
         "$Type": "VRage:Keen.VRage.ContentPipeline.Project.Features.AssetProcessing.AssetProcessingMetaDataItem",
@@ -20,14 +20,14 @@
         },
         "ContentFiles": {
           "MainOutput": {
-            "FileHash": "0aedRtwN5E4gBjrjgu0r2A==",
+            "FileHash": "4B9JpNEjSVYKAFIP9gvm8g==",
             "FileName": "Hose150Kind.def"
           },
           "AdditionalOutputs": []
         },
         "Problems": [],
         "DependenciesHashes": [],
-        "AssetHash": "I8Df9B//87zM+oAFYTOblw==",
+        "AssetHash": "gdCJwp5f3UWJMiyQ0qkw1A==",
         "OverrideDetachedState": false,
         "IgnoredErrors": "None"
       }

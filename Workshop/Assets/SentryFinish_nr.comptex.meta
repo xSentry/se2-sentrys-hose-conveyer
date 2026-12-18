@@ -20,7 +20,7 @@
         },
         "ContentFiles": {
           "MainOutput": {
-            "FileHash": "NSqRhTGeTp15c9+/EeKd5w==",
+            "FileHash": "ZIsgE+3KKmcC0lx0TGnnHg==",
             "FileName": "SentryFinish_nr.dds"
           },
           "AdditionalOutputs": []
@@ -33,11 +33,11 @@
           },
           {
             "Guid": "c5a82957-8d43-5cbd-87dd-e97c0bf93453",
-            "Hash": "LHYrlWEPvOfqiStNFSUKKA=="
+            "Hash": "a4uI7Z/QWGXUTa+jvxXV2w=="
           },
           {
             "Guid": "cf5017a2-461a-51b7-9c20-f53d95ee7f7b",
-            "Hash": "ALi6l8fVUBc2ECno/REmCg=="
+            "Hash": "EyfHYtRhUY4hoIFwequY3A=="
           }
         ],
         "AssetHash": "WOHP9IpYTRTfUdZkzOdT4A==",
