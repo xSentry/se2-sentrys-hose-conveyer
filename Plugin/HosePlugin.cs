@@ -89,16 +89,24 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         internal long transitionStart;
         internal long overstretched;
         internal Vector3D separation,velocity,spin,handSpin,cableOrigin;
-        internal Frame lastGrip;
+        internal Frame lastGrip,indexFrom,indexFace;
+        internal bool indexing,sleeping;
+        internal Vector3D supportOffset,wallOffset;
         internal long cableTime,lastBump;
         internal int quiet;
         internal Vector3D restingGravity;
+        internal System.Numerics.Vector3 freeBow;
         internal int group;
         internal readonly Cable cable=new();
         internal readonly Route eased=new();
+        internal Route.Shoulder shoulder;
+        internal System.Numerics.Vector3 packUp;
         internal readonly RestPose restingLine=new();
-        internal Route Routed=>cableTime!=0 && eased.Length>0 && hose.Phase is HosePhase.Carrying or HosePhase.Dropped ?eased:cable.Shape.Length>0?cable.Shape:route;
-        internal long lastStep,nextProbe,handTime;
+        internal HoseContacts? contacts;
+        internal bool touching;
+        internal Route Routed=>touching?contacts!.Shape:cableTime!=0 && eased.Length>0 && hose.Phase is HosePhase.Carrying or HosePhase.Dropped or HosePhase.Backpack ?eased:cable.Shape.Length>0?cable.Shape:route;
+        internal long lastStep,nextProbe,handTime,nextDrape;
+        internal double rewindElapsed;
         internal Vector3D handVelocity;
         internal double indexAngle,appliedTurn;
         internal float returnLength;
@@ -213,6 +221,49 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
     private WorldTransform camera,renderCamera;
     private readonly HoseView view = new();
 
+    private static void PreparePhysics()
+    {
+        const BindingFlags flags=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|
+            BindingFlags.NonPublic|BindingFlags.DeclaredOnly;
+        try{
+            foreach(var type in new[]{typeof(Route),typeof(Cable),typeof(Contact),typeof(HoseContacts),typeof(SweepCache),
+                                      typeof(Bellows),typeof(Reel),typeof(Tube),typeof(Frame),typeof(HoseView),typeof(HosePlugin)}){
+                foreach(var method in type.GetMethods(flags)){
+                    if(type==typeof(HosePlugin) && method.Name is not (
+                        nameof(UpdatePose) or nameof(RouteHose) or nameof(UpdateCable) or
+                        nameof(IntegrateDrop) or nameof(DropStep) or nameof(AdvanceHead) or
+                        nameof(SweepSphere) or nameof(WorldHit) or nameof(Bump) or
+                        nameof(Crossings) or nameof(HeadContact) or
+                        nameof(SyncMesh) or nameof(LeaveEnd) or nameof(BeginPickup)))continue;
+                    if(!method.ContainsGenericParameters)
+                        System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(method.MethodHandle);
+                }
+            }
+            // Hot solver loops opt into optimized compilation on first use
+            // so tier changes cannot interrupt a landing. Warm their generic
+            // math and delegate paths on this worker as well. These
+            // use only private scratch state and an analytic ground plane.
+            var guide=new Route{HeavyHead=true};
+            var eased=new Route{HeavyHead=true};
+            var cable=new Cable();
+            var reel=new Hose();
+            reel.Select(150);
+            var x=System.Numerics.Vector3.UnitX;
+            var up=System.Numerics.Vector3.UnitY;
+            Route.Cast floor=static (a,b)=>b.Y>=-1 || a.Y<=b.Y?1:Math.Max(0,(-1-a.Y)/(b.Y-a.Y));
+            for(int i=0;i<6;i++){
+                var tip=x*(8+i*.02f);
+                if(!guide.Solve(.6f*x,tip-.23f*x,tip,-up,default,.162f,150,1,
+                    floor,p=>-up*9.81f,bow:-up,reel:reel,fall:1))continue;
+                cable.Fit(guide,default,1f/60);
+                cable.Step(1f/120);
+                cable.DrawPath(guide,150,floor);
+                eased.Ease(cable.Shape.Length>0?cable.Shape:guide,1f/60,150,floor,up);
+                eased.RelaxDrop(floor,-x);
+            }
+        }catch(Exception e){Log("Optional physics warmup skipped: "+e.Message);}
+    }
+
     public HosePlugin(PluginHost host)
     {
         if (typeof(ConnectorComponent).Assembly.GetName().Version != new Version(4,1,1,97))
@@ -226,6 +277,8 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
                 BindingFlags.NonPublic | BindingFlags.Instance)!, Remove));
             hooks.Add(new Hook(typeof(MechanicalBlockComponent).GetMethod("CanConnectTo")!, CanDock));
             hooks.Add(new Hook(typeof(UI3DSessionComponent).GetMethod("UpdateTransform")!, Render));
+            hooks.Add(new Hook(typeof(UI3DSessionComponent).GetMethod("Destroy",
+                BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance,Type.EmptyTypes)!, ReleaseReels));
             hooks.Add(new Hook(typeof(Scene).GetMethod("Tick", [typeof(bool)])!, Tick));
             hooks.Add(new Hook(typeof(InputContext).GetMethod("Dispatch",
                 BindingFlags.NonPublic | BindingFlags.Instance)!, Dispatch));
@@ -238,6 +291,9 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
             InstallBackpack();
             InstallPanel();
             InstallProgression();
+            // The first drop otherwise compiles the solver on the simulation
+            // thread. Prepare code only, without invoking game or physics APIs.
+            _=System.Threading.Tasks.Task.Run(PreparePhysics);
             Log($"Ready. {config.Grab} to grab, attach or drop, {config.Backpack} for backpack, Ctrl+{config.Retract} to retract.");
         }
         catch (Exception error)
@@ -575,13 +631,26 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         "Spool_Chrome","Stowed_Rubber","Stowed_SentryFinish"
     }.Select(name => StringId.Get(name)).ToArray();
 
+    // Release our independent model roots while the client render
+    // contracts are still alive, even when quitting with hoses deployed.
+    private void ReleaseReels(Action<UI3DSessionComponent> original,UI3DSessionComponent ui)
+    {
+        try {
+            lock(gate){
+                foreach(var line in lines)line.reel.Reset();
+                activeHoses.Clear();
+            }
+        }finally{original(ui);}
+    }
+
     private void SyncMesh(Session world)
     {
         var next = visible ? source?.Socket.Entity.TryGet<BlockRenderComponent>() : null;
         if (visible && ((start+end)*.5-renderCamera.Position).Length()<80+current.route.Length*.5 && source?.Socket.Entity.TryGet<BlockModelComponent>() is {} model)
         {
             var contracts=world.Get<RenderContracts>();
-            reel.Rubber(contracts,model,Frame.Socket(source!),current.Routed,start,renderCamera.Position);
+            reel.Rubber(contracts,model,Frame.Socket(source!),current.Routed,start,renderCamera.Position,
+                nozzle.Up);
             reel.Move(contracts,nozzle,model,Frame.Socket(source!),current.Routed.Length);
         }
         else reel.Reset();
@@ -624,6 +693,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
             return;
         }
         renderCamera = camera = eye.Data.GetWorldTransform();
+        view.Camera=eye.TryGet<CameraComponent>();
         var keys = devices?.Keyboard;
         var control = world.Get<ClientPlayersSessionComponent>()?.LocalPlayerController;
         var character = control?.ControlledEntities.FirstOrDefault(c=>c.Controllable?.Entity.TryGet<CharacterComponent>()!=null).Controllable?.Entity;
@@ -680,7 +750,12 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
             }
             if(hose.Phase!=HosePhase.Backpack)line.wearer=null;
             if(!onFoot && hose.Phase==HosePhase.Carrying) StartRewind();
+            line.touching=false;
             if(!releasing) UpdatePose();
+        }
+        Crossings();
+        foreach(var line in lines){
+            current=line;
             SyncMesh(world);
         }
         current=focus;
@@ -704,7 +779,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
                 var face=Frame.Socket(port);
                 Check(face.Origin,face.Size*.57);
                 if(line.display!=null || line.hose.Phase==HosePhase.Dropped)
-                    Check(line.nozzle.Origin,Math.Max(.11,face.Size*.21));
+                    Check(line.nozzle.Origin,face.Heavy?.66:Math.Max(.11,face.Size*.21));
             }
             if(pick==null && idle==null) lines.Add(idle=new());
             current=pick??idle!;
@@ -788,7 +863,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
             double used=Math.Max(current.Routed.Length,(end-start).Length());
             var remaining=$"{Math.Max(0,hose.Length-used):0.0} m left";
             string action=$"{UseGlyph} {(fits?"Attach":"Drop")} hose    ·    {remaining}";
-            if(!lines.Exists(l=>l.hose.Phase==HosePhase.Backpack))
+            if(held?.Heavy!=true && !lines.Exists(l=>l.hose.Phase==HosePhase.Backpack))
                 action+=$"\n{BackpackGlyph} Attach to backpack";
             if(!aim.Button && receiver!=null && receiver!=held!)
             {
@@ -888,7 +963,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
                 if(depth<=0 || depth>=best || !Hit(frame.Origin,frame.Size*.47))continue;
                 best=depth;
                 target=port;
-                grip=Hit(frame.Cradle,Math.Max(.174,frame.Size*.22));
+                grip=Hit(frame.Cradle,frame.Heavy?.66:Math.Max(.174,frame.Size*.22));
             }
             catch(Exception e) when(e is NullReferenceException or ObjectDisposedException or InvalidOperationException)
             {
@@ -902,7 +977,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
             }
         }
         bool nozzleHit = (hose.Phase == HosePhase.Dropped || display != null) &&
-            Hit(nozzle.Origin,Math.Max(.105,nozzle.Size*.2));
+            Hit(nozzle.Origin,current.face.Heavy?.66:Math.Max(.105,nozzle.Size*.2));
         return (target,button,nozzleHit,grip);
     }
 
@@ -913,7 +988,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
             Say("Hose path blocked");
             return;
         }
-        if (!hose.CanAttach(pair.Span, pair.B.Small,
+        if (!hose.CanAttach(pair.Span, pair.A.Fits(pair.B),
             pair.A.System != pair.B.System, pair.A.Free && pair.B.Free) || !pair.Attach(hose.Length))
         {
             Say(pair.Refusal(hose.Length)??"Connector unavailable");
@@ -940,7 +1015,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         current.backpackTransition=false;
         current.handTime=0;
         current.handSpin=default;
-        if(hose.Phase==HosePhase.Stowed){current.route.Clear();current.cable.Reset();current.cableTime=0;}
+        if(hose.Phase==HosePhase.Stowed){current.freeBow=default;current.route.Clear();current.cable.Reset();current.cableTime=0;}
         current.handVelocity=default;
         current.fromCradle=hose.Phase==HosePhase.Stowed;
         current.unseating=display!=null && hose.Phase is HosePhase.Connecting or HosePhase.Connected;
@@ -962,6 +1037,17 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         else emitter.Stop(Motor,fadeOut:true);
     }
 
+    // TickCount64 advances in coarse steps on Windows. The rigid head
+    // needs elapsed time at frame resolution, especially at the guide.
+    private static long MotionClock()=>System.Diagnostics.Stopwatch.GetTimestamp();
+    private double HeadStep()
+    {
+        long now=MotionClock();
+        double dt=System.Diagnostics.Stopwatch.GetElapsedTime(current.lastStep,now).TotalSeconds;
+        current.lastStep=now;
+        return Math.Clamp(dt,0,.05);
+    }
+
     private void LeaveEnd()
     {
         hose.Leave();
@@ -970,7 +1056,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         // Release preserves hand momentum. A stationary wrist imparts no
         // motion, even if the player is standing in a different gravity field.
         current.velocity=current.handVelocity.Length()<.002?default:current.handVelocity;
-        current.quiet=0;current.separation=default;current.spin=current.handSpin;current.lastStep=motionTime;
+        current.quiet=0;current.separation=default;current.spin=current.handSpin;current.lastStep=MotionClock();
     }
 
     private double Sweep(IPhysics physics,Vector3D from,Vector3D travel,double radius)
@@ -985,16 +1071,14 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
     private void IntegrateDrop(Port port)
     {
         if(current.quiet>=12 && (GravityAt(MassCenter(nozzle))-current.restingGravity).Length()<.01){
-            current.lastStep=Environment.TickCount64;
+            current.lastStep=MotionClock();
             return;
         }
         // Apply penetration correction only after saving the previous
         // seated pose. A grid can touch multiple flange samples per tick.
         nozzle=nozzle with {Origin=nozzle.Origin+current.separation};
         current.separation=default;
-        long now=Environment.TickCount64;
-        double dt=Math.Clamp((now-current.lastStep)*.001,0,.05);
-        current.lastStep=now;
+        double dt=HeadStep();
         int steps=Math.Max(1,(int)Math.Ceiling(dt*120));
         for(int i=0;i<steps;i++)DropStep(port,dt/steps);
     }
@@ -1005,13 +1089,20 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         var g=GravityAt(MassCenter(nozzle));
         var motion=current.velocity*dt+g*(.5*dt*dt);
         current.velocity+=g*dt;
-        var offset=pos+motion-start;
-        double reach=hose.Length-nozzle.Size*.15;
+        // The hose ends at the ferrule. The Heavy flange can extend beyond
+        // the payout limit. Leave 4 mm for float accumulation along the guide.
+        var anchor=nozzle.Point(0,Frame.Tail,0);
+        var offset=anchor+motion-start;
+        // UpdatePose starts from the independent route. Account for the
+        // previous crossing as well when the moving grid takes up slack.
+        var route=current.contacts?.Shape is {Length:>0} bent?bent:current.Routed;
+        float chord=route.Path.Count>1?route.Path[^1].Length():0;
+        double reach=hose.DropReach(route.Length,chord);
         if(offset.Length()>reach)
         {
             var n=offset/offset.Length();
             current.velocity-=n*Math.Max(0,Vector3D.Dot(n,current.velocity));
-            motion=start+n*reach-pos;
+            motion=start+n*reach-anchor;
         }
         AdvanceHead(port,motion,dt);
     }
@@ -1020,6 +1111,11 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
     private Frame RollerPose(Frame face,double fold,Route? target=null)
     {
         target??=current.route;
+        if(face.Heavy){
+            float pull=(float)(.92*(1-fold));
+            target.HeavyCradle(HoseView.Local(face.Out),HoseView.Local((face.Right-face.Up)/Math.Sqrt(2)),pull);
+            return face.Parked with {Origin=face.Cradle+face.Out*pull};
+        }
         var axis=World(target.Cradle(HoseView.Local(face.Out),HoseView.Local(face.Up),fold));
         return new Frame(start+World(target.Path[^1])-axis*(Frame.HoseSize*Frame.Tail),
             face.Right,axis,Vector3D.Cross(face.Right,axis),Frame.HoseSize);
@@ -1042,6 +1138,8 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         motionTime = Environment.TickCount64;
         double payout=Math.Max(current.Routed.Length,(motionStart-start).Length());
         motionDuration=Math.Clamp(640+payout*180,810,14000)+(Frame.Socket(held).Size>1?195:0);
+        if(held.Heavy)motionDuration+=350;
+        current.indexing=false;current.rewindElapsed=0;current.supportOffset=current.wallOffset=default;current.lastStep=MotionClock();
         current.returnPath.Clear();
         current.returnPath.AddRange(current.Routed.Path);
         current.returnLength=current.Routed.Length;current.cable.Reset();
@@ -1050,6 +1148,81 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         BeginPickup(nozzle);
         current.unseating=unlock || hose.Phase==HosePhase.Backpack && current.appliedTurn!=0;
         hose.Retract();
+    }
+
+    private void ReturnHeavy(Port port,Frame face,Frame released,double elapsed,double dt)
+    {
+        var (travel,align,fold)=Hose.HeavyReturn(elapsed,motionDuration);
+        if(fold>0 || align>=1){
+            nozzle=RollerPose(face,fold);
+            return;
+        }
+        var previous=nozzle;
+        var route=current.route;
+        if(current.returnPath.Count<2){
+            current.returnPath.Clear();
+            current.returnPath.Add(default);
+            current.returnPath.Add(HoseView.Local(released.Point(0,Frame.Tail,0)-start));
+            current.returnLength=current.returnPath[^1].Length();
+        }
+        float remain=(float)(current.returnLength-Math.Max(0,current.returnLength-1.6)*travel);
+        route.Prefix(current.returnPath,remain);
+        var entry=RollerPose(face,0,current.roller);
+        if(align>0){
+            if(!current.indexing){
+                current.indexFrom=previous;current.indexFace=face;current.indexing=true;
+                current.supportOffset=current.wallOffset=default;
+            }
+            // Clear the front edge before descending from the housing.
+            // Interpolate the actual supported head, not the buried guide.
+            var from=current.indexFrom.Follow(current.indexFace,face);
+            var delta=entry.Origin-from.Origin;
+            var gravity=GravityAt(entry.Origin);
+            var up=gravity.Length()>.001?-gravity/gravity.Length():face.Up;
+            var vertical=up*Vector3D.Dot(delta,up);
+            double forward=Vector3D.Dot(delta,face.Out);
+            double advance=Hose.Rewind(align/.58);
+            double descend=Hose.Rewind((align-.38)/.62);
+            var center=from.Origin+delta*align;
+            if(forward>0 && Math.Abs(Vector3D.Dot(up,face.Out))<.25){
+                center+=face.Out*(forward*(advance-align)+Math.Min(.64,forward)*advance*(1-descend));
+                if(Vector3D.Dot(delta,up)<0)center+=vertical*(descend-align);
+            }
+            nozzle=Frame.Blend(from,entry,align) with {Origin=center};
+            route.Approach(current.roller,(float)align);
+            route.LiftTail(HoseView.Local(nozzle.Point(0,Frame.Tail,0)-start)-route.Path[^1]);
+        }else{
+            nozzle=travel<=0?released:previous;
+            var tangent=World(route.At(Math.Max(0,remain-.34f))-route.Path[^1]);
+            if(tangent.Length()>.001 && travel>0){
+                var follow=nozzle.Along(tangent,Vector3D.Cross(nozzle.Right,tangent));
+                nozzle=Frame.Blend(nozzle,follow,1-Math.Exp(-dt*12));
+            }
+        }
+        nozzle=nozzle with {Origin=start+World(route.Path[^1])-nozzle.Up*(Frame.HoseSize*Frame.Tail)};
+        if(align==0 && elapsed>0){
+            current.wallOffset=WallClearance(port,nozzle,dt);
+            nozzle=nozzle with {Origin=nozzle.Origin+current.wallOffset};
+        }
+        // Release deck support progressively after crossing the edge.
+        var residual=current.supportOffset;
+        double length=residual.Length();
+        if(length>0)residual*=Math.Clamp(1-dt*4/length,0,1);
+        if(align==0 && elapsed>0){
+            var ahead=LeadClearance(port,route,nozzle)*Hose.Rewind(elapsed/240);
+            // A look-ahead sample can cross a lip in one tick. Rate-limit
+            // this prediction only. Actual contact below still takes priority.
+            double rise=ahead.Length();
+            if(rise>residual.Length()){
+                var up=ahead/rise;
+                double available=dt*9-Vector3D.Dot(nozzle.Origin-previous.Origin,up);
+                if(available>residual.Length())residual=up*Math.Min(rise,available);
+            }
+        }
+        var lift=residual+RewindSupport(port,previous,nozzle with {Origin=nozzle.Origin+residual});
+        current.supportOffset=lift;
+        nozzle=nozzle with {Origin=nozzle.Origin+lift};
+        route.LiftTail(HoseView.Local(lift+current.wallOffset));
     }
 
     private void UpdatePose()
@@ -1086,7 +1259,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
 
                 long now=Environment.TickCount64;
                 double ms=now-transitionStart;
-                var grip=WorldTransform.Transform(new Vector3D(.32,-.172,-1.04),camera);
+                var grip=WorldTransform.Transform(face.Heavy ? new Vector3D(.62,-.43,-1.52) : new Vector3D(.32,-.172,-1.04),camera);
                 // Keep the socket end visible and bias the strain relief toward the feed.
                 var feed=start-grip;
                 var towards=feed/Math.Max(.001,feed.Length());
@@ -1110,7 +1283,16 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
                 if(shot=="floatmove")target=target with {Origin=target.Origin+hand.Right*(.21*Math.Sin(now*.021))};
 #endif
                 var initial=transitionFrom;
-                if(current.fromCradle){
+                if(current.fromCradle && face.Heavy){
+                    initial=RollerPose(face,1-Hose.Rewind(ms/180),current.roller);
+                    if(ms<180){
+                        nozzle=initial;
+                        current.route.Prefix(current.roller.Path,float.MaxValue);
+                        following=true;
+                        break;
+                    }
+                    ms-=180;
+                }else if(current.fromCradle){
                     var pull=face.Parked with {Origin=face.Cradle+face.Out*(face.Size<1?.54:.42)};
                     initial=Frame.Blend(face.Parked,pull,Hose.Rewind(ms/74));
                     ms-=60;
@@ -1131,6 +1313,15 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
                 if(current.unseating){
                     released=released.Roll(Hose.UnlockRotation(current.appliedTurn,elapsed));
                     elapsed-=100;
+                }
+                if(face.Heavy){
+                    // A long rendering hitch must not skip the complete slide.
+                    if(current.rewindElapsed>=motionDuration){Sound(held,"Connector");Drop("Hose retracted");return;}
+                    double stepTime=HeadStep();
+                    current.rewindElapsed+=stepTime*1000;
+                    ReturnHeavy(port,face,released,current.rewindElapsed,stepTime);
+                    following=true;
+                    break;
                 }
                 double finish=motionDuration-(face.Size>1?195:0);
                 if(face.Size>1 && elapsed>=finish-195){
@@ -1216,13 +1407,10 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
         long tick=Environment.TickCount64;
         bool lifting=hose.Phase==HosePhase.Carrying && !current.fromCradle &&
             tick-transitionStart<(current.unseating?460:175);
-        bool flex=linking && current.Locked && current.lastClear.Count>1 && (lastPose.Origin-nozzle.Origin).Length()<.02;
-        if(!following && flex && tick-current.lastBump<440){
-            // During a moving contact, keep the guide on its original side.
-            // The rigid links take the impulse and follow the moving surface.
-            current.route.Follow(current.lastClear,HoseView.Local(end-start),0);
-            current.obstructed=0;current.nextProbe=0;
-        }else if(!following){
+        // A previous contact is not proof of clearance. When either
+        // socket moves, revalidate the wrapped span against the world
+        // instead of dragging its old support points along with the grid.
+        if(!following){
             RouteHose(port,face);
             if(lifting && current.lastClear.Count>1){
                 nozzle=requested;end=nozzle.Point(0,Frame.Tail,0);
@@ -1249,7 +1437,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
                 if(g.Length()>.001 && current.quiet<12 && PhysicsField?.GetValue(port.Socket) is IPhysics floor){
                     var arm=MassCenter(nozzle)-end;
                     double dt=Math.Clamp((tick-current.cableTime)*.001,.002,.025);
-                    var w=current.spin*.88+Vector3D.Cross(arm,g)*(dt/(arm.LengthSquared()+1.0/38));
+                    var w=current.spin*.88+Vector3D.Cross(arm,g)*(dt/(arm.LengthSquared()+1.0/HeadTransverse));
                     w/=Math.Max(1,w.Length()/4);
                     var axis=nozzle.Up+Vector3D.Cross(w,nozzle.Up)*dt;
                     var trial=nozzle.Along(axis,nozzle.Out);
@@ -1291,7 +1479,7 @@ public sealed partial class HosePlugin : IPlugin, IDisposable
 
                     if(line.showPayout && (line.start-camera.Position).Length()<27)
                         line.reel.Panel(ui,line.face,false,Math.Clamp(1-(double)line.Routed.Length/line.hose.Length,0,1));
-                    view.Draw(ui,line.start,BackpackRenderRoute(line),line.nozzle.Size,line.reel.DetailBegin,line.reel.DetailEnd);
+                    view.Draw(ui,line.start,BackpackRenderRoute(line),line.nozzle.Size,line.reel.DetailBegin,line.reel.DetailEnd,line.face.Heavy);
                 }
 
             }

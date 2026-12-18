@@ -184,7 +184,7 @@ public sealed partial class HosePlugin
                 // The pivots can exist several ticks before the distributor
                 // starts supplying power. Give both worlds time to initialize.
                 // Never reattach a line after a player takes either end.
-                if(!Busy(a.Entity) && !Busy(b.Entity) && a.Usable && b.Usable && b.Small &&
+                if(!Busy(a.Entity) && !Busy(b.Entity) && a.Usable && b.Usable && a.Fits(b) &&
                     a.System!=b.System && pair.Span<=a.Capacity){
                     if(!a.Powered || !pair.ReceiverPowered || a.Node<0 || b.Node<0){
                         if(++entry.WaitForPower<=10)continue;

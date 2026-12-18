@@ -16,8 +16,11 @@ internal sealed record Port(ConveyorComponent Conveyor,ModelDummy? Face=null)
 {
     private static readonly Guid Compact = new("3e9a2add-3ee2-5ea5-9408-873638683fea");
     private static readonly Guid Industrial = new("0545efc7-5425-57d1-8ddd-ab2d9bcabb86");
+    private static readonly Guid HeavyId = new("fd45fa8e-625b-55eb-a9e7-0d803b027a2e");
+    internal bool Heavy => Face==null && Entity.Get<CubeBlockComponent>().Definition.Guid==HeavyId;
+    internal bool Fits(Port target) => !target.Reel && (Heavy ? target.Face==null && !target.Small : target.Small);
     internal static bool IsReel(Entity entity) =>
-        entity.TryGet<CubeBlockComponent>()?.Definition.Guid is Guid id && (id == Compact || id == Industrial);
+        entity.TryGet<CubeBlockComponent>()?.Definition.Guid is Guid id && (id == Compact || id == Industrial || id == HeavyId);
     internal Entity Entity=>Conveyor.Entity;
     // Only the primary, circular face is a mechanical connector.
     internal ConnectorComponent Socket=>Entity.Get<ConnectorComponent>();
@@ -113,10 +116,10 @@ internal sealed record Bridge(Port A, Port B, Port? Supply=null)
 
     internal string? Refusal(int limit)
     {
-        if(!A.Reel || B.Reel)return "Use a 0.5 m port";
+        if(!A.Reel || B.Reel)return A.Heavy ? "Use a large docking connector" : "Use a 0.5 m port";
         if(A.System==B.System || A.Entity.Get<CubeBlockComponent>().Grid==B.Entity.Get<CubeBlockComponent>().Grid)
             return "Use a different grid";
-        if(!B.Small)return "Use a 0.5 m port";
+        if(!A.Fits(B))return A.Heavy ? "Use a large docking connector" : "Use a 0.5 m port";
         if(!A.Usable || !B.Usable)return "Damaged or incomplete";
         if(!A.Powered)return "Power the hose reel";
         if(!ReceiverPowered)return "Power the receiver";

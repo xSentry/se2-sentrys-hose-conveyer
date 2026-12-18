@@ -68,6 +68,7 @@ public sealed partial class HosePlugin
             f=f.Along(Turn(f.Up),Turn(f.Out));
         }
         motion+=(f.Up-nozzle.Up)*HeadBias;
+        if(lines.Count>1)HeadContact(f,ref motion);
         // Low speed contacts need all supporting points at once. The server
         // manifold handles them without freezing rotation at the first hit.
         // A rolling tail has opposed translation and rotation. Adding
@@ -75,7 +76,7 @@ public sealed partial class HosePlugin
         // zero-time impact even while the flange has room to pivot.
         if(Math.Max(motion.Length(),rate*dt*.25)>.019 && PhysicsField?.GetValue(port.Socket) is IPhysics physics){
             // Continuous sweep for fast releases between server overlap queries.
-            var lip=f.Origin-f.Up*.172;
+            var lip=f.Origin-f.Up*(port.Heavy?.137:.172);
             var radial=motion-f.Up*Vector3D.Dot(motion,f.Up);
             if(radial.Length()>.00001)radial/=radial.Length();
             double fraction=1;
@@ -97,10 +98,10 @@ public sealed partial class HosePlugin
                     point=from+travel*fraction-n*radius;normal=n;
                 }
             }
-            Cast(lip+radial*.162,.026f);
-            Cast(f.Origin-f.Up*.208+radial*.084,.026f);
+            Cast(lip+radial*(port.Heavy?.616:.162),port.Heavy?.05f:.026f);
+            Cast(f.Origin-f.Up*.208+radial*(port.Heavy?.48:.084),.026f);
             Cast(f.Origin+f.Up*.055,.116f);
-            Cast(f.Origin+f.Up*(Frame.HoseSize*Frame.Tail),.084f);
+            Cast(f.Origin+f.Up*(Frame.HoseSize*Frame.Tail),port.Heavy?.16f:.084f);
             Cast(f.Origin+f.Right*.174,.031f);
             if(fraction<1){
                 f=Frame.Blend(nozzle,f,fraction);
@@ -112,6 +113,7 @@ public sealed partial class HosePlugin
         // Keep the strain relief outside the routing probe. Otherwise the
         // route rejects a valid floor contact before the rigid body can roll.
         if(PhysicsField?.GetValue(port.Socket) is IPhysics scene){
+            float bootRadius=port.Heavy?.163f:.087f;
             // The first bellows also support the head. Project a minimum
             // radius tangent onto the local floor before the route loses
             // room to turn. A tail-first landing then pitches the rim down.
@@ -122,7 +124,7 @@ public sealed partial class HosePlugin
                 if(pitch>.04){
                     double run=.14*pitch/(1+Math.Sqrt(Math.Max(0,1-pitch*pitch)));
                     var support=f.Point(0,Frame.Tail,0)+f.Up*run+motion;
-                    using var boot=scene.AllocateCollider(new SphereColliderArgs(.087f));
+                    using var boot=scene.AllocateCollider(new SphereColliderArgs(bootRadius));
                     using var query=new ColliderQueryArgs(new WorldTransform(support,Quaternion.Identity),boot,.002f){EntityFilter=new EntityLayerFilter()};
                     using Buffer<NearestQueryHit,Inline16<NearestQueryHit>> contacts=new();
                     scene.QueryCollider(contacts,in query,CollisionPreset.Default);
@@ -131,7 +133,7 @@ public sealed partial class HosePlugin
                         if(hit.Body==localBody?.DEntity)continue;
                         var n=(Vector3D)hit.SeparatingNormal;
                         if(Vector3D.Dot(n,down)>-.65)continue;
-                        Impact(support-n*.087,Local(n),default,0);
+                        Impact(support-n*bootRadius,Local(n),default,0);
                         motion+=n*Math.Clamp(-hit.SeparatingDistance,0,.03);
                         break;
                     }
@@ -140,7 +142,7 @@ public sealed partial class HosePlugin
             var tail=nozzle.Point(0,Frame.Tail,0);
             var travel=f.Point(0,Frame.Tail,0)+motion-tail;
             if(travel.Length()>.000001){
-                using var relief=scene.AllocateCollider(new SphereColliderArgs(.087f));
+                using var relief=scene.AllocateCollider(new SphereColliderArgs(bootRadius));
                 using var cast=new ColliderCastArgs(new WorldTransform(tail,Quaternion.Identity),(Vector3)travel,relief){EntityFilter=new EntityLayerFilter()};
                 using Buffer<SweepQueryHit,Inline16<SweepQueryHit>> hits=new();
                 scene.CastCollider(hits,in cast,CollisionPreset.Default);
@@ -150,7 +152,7 @@ public sealed partial class HosePlugin
                     var n=(Vector3D)hit.Normal;
                     double into=-Vector3D.Dot(n,f.Point(0,Frame.Tail,0)+motion-tail);
                     if(into<=0)continue;
-                    Impact(tail-n*.087,Local(n),default,0);
+                    Impact(tail-n*bootRadius,Local(n),default,0);
                     motion+=n*(into*(1-Math.Clamp(hit.Fraction,0,1))+.0002);
                 }
             }
@@ -158,25 +160,144 @@ public sealed partial class HosePlugin
         nozzle=f with {Origin=f.Origin+motion};
     }
 
-    private bool PivotClear(IPhysics physics,Frame from,Frame to)
+    // The centerline can run one tube radius from a vertical face. While
+    // hauling up a hanging head, keep the wider flange outside that face
+    // until the rim has cleared the lip.
+    private Vector3D WallClearance(Port port,Frame head,double dt)
     {
-        var before=from.Origin-from.Up*.165;
-        var after=to.Origin-to.Up*.165;
-        using var bead=physics.AllocateCollider(new SphereColliderArgs(.044f));
+        var g=GravityAt(head.Origin);
+        if(g.Length()<.001 || PhysicsField?.GetValue(port.Socket) is not IPhysics scene)return default;
+        var up=-g/g.Length();
+        var offset=current.wallOffset;
+        double len=offset.Length();
+        if(len>0)offset*=Math.Max(0,1-3*dt/len);
+        if(Vector3D.Dot(head.Up,up)<.55)return offset;
+        using var disc=scene.AllocateCollider(new SphereColliderArgs(.68f));
+        using var query=new ColliderQueryArgs(new WorldTransform(head.Origin-head.Up*.137+offset,
+            Quaternion.Identity),disc,.002f){EntityFilter=new EntityLayerFilter()};
+        using Buffer<NearestQueryHit,Inline16<NearestQueryHit>> hits=new();
+        scene.QueryCollider(hits,in query,CollisionPreset.Default);
+        double depth=0;
+        Vector3D outward=default;
+        for(int i=0;i<hits.Count;i++){
+            var hit=hits[i];
+            if(hit.Body==localBody?.DEntity || -hit.SeparatingDistance<=depth)continue;
+            var n=(Vector3D)hit.SeparatingNormal;
+            double y=Vector3D.Dot(n,up);
+            if(Math.Abs(y)>.7)continue;
+            outward=n-up*y;
+            depth=-hit.SeparatingDistance;
+        }
+        offset+=outward*Math.Min(depth+.002,dt*6);
+        return offset/Math.Max(1,offset.Length()/.7);
+    }
+
+    // Look ahead along the actual wrapped hose. Start lifting the full
+    // disc before the much narrower ferrule reaches a deck or housing lip.
+    private Vector3D LeadClearance(Port port,Route path,Frame head)
+    {
+        var gravity=GravityAt(head.Origin);
+        if(gravity.Length()<.001 || PhysicsField?.GetValue(port.Socket) is not IPhysics scene)return default;
+        var up=-gravity/gravity.Length();
+        using var disc=scene.AllocateCollider(new SphereColliderArgs(.665f));
+        double lift=0;
+        for(int i=0;i<8;i++){
+            double look=i*.28;
+            var point=start+World(path.At(Math.Max(0,path.Length-(float)look)));
+            var from=point+up*1.25;
+            double hit=SweepSphere(scene,disc,from,-up*1.75);
+            if(hit<=0 || hit>=1)continue;
+            double rise=Vector3D.Dot(from-head.Origin,up)-hit*1.75;
+            lift=Math.Max(lift,rise*(1-Hose.Rewind(look/2.1)));
+        }
+        return up*lift;
+    }
+
+    // The ferrule can roll along the deck at 16 cm clearance while the
+    // flange needs 66 cm. Sweep material points, including rotation, and
+    // project only the unsupported part of the movement out of the floor.
+    private Vector3D RewindSupport(Port port,Frame before,Frame after)
+    {
+        var gravity=GravityAt(after.Origin);
+        if(gravity.Length()<.001 || PhysicsField?.GetValue(port.Socket) is not IPhysics scene)return default;
+        var up=-gravity/gravity.Length();
+        double lift=0;
+        using var bead=scene.AllocateCollider(new SphereColliderArgs(.054f));
+        using var boot=scene.AllocateCollider(new SphereColliderArgs(.16f));
+        void Support(Vector3D p,Vector3D q,IPhysicsCollider shape){
+            var delta=q-p;
+            if(delta.LengthSquared()<1e-10)return;
+            using var cast=new ColliderCastArgs(new WorldTransform(p,Quaternion.Identity),(Vector3)delta,shape)
+                {EntityFilter=new EntityLayerFilter()};
+            using Buffer<SweepQueryHit,Inline16<SweepQueryHit>> hits=new();
+            scene.CastCollider(hits,in cast,CollisionPreset.Default);
+            for(int i=0;i<hits.Count;i++){
+                var h=hits[i];var n=(Vector3D)h.Normal;
+                double facing=Vector3D.Dot(n,up),into=-Vector3D.Dot(n,delta);
+                if(h.Body!=localBody?.DEntity)lift=Math.Max(lift,Hose.SupportLift(into,facing,h.Fraction));
+            }
+        }
+        Vector3D Rim(Frame f,Vector3D radial)=>f.Origin-f.Up*.137+radial*.61;
+        Vector3D Bottom(Frame f){
+            var d=f.Up*Vector3D.Dot(f.Up,up)-up;
+            return Rim(f,d.Length()>.0001?d/d.Length():f.Right);
+        }
+        Support(Bottom(before),Bottom(after),bead);
         for(int i=0;i<12;i++){
             double a=i*Math.PI/6;
-            var p=before+(from.Out*Math.Cos(a)+from.Right*Math.Sin(a))*.144;
-            var q=after+(to.Out*Math.Cos(a)+to.Right*Math.Sin(a))*.144;
+            Vector3D Point(Frame f)=>Rim(f,f.Right*Math.Cos(a)+f.Out*Math.Sin(a));
+            Support(Point(before),Point(after),bead);
+        }
+        for(int side=-1;side<=1;side+=2)
+            for(int edge=-1;edge<=1;edge+=2){
+                Vector3D Grip(Frame f)=>f.Origin+f.Up*.174+f.Right*(side*.444)+f.Out*(edge*.175);
+                Support(Grip(before),Grip(after),bead);
+            }
+        Support(before.Point(0,Frame.Tail,0),after.Point(0,Frame.Tail,0),boot);
+        Support(before.Origin-before.Up*.157,after.Origin-after.Up*.157,boot);
+        // A sweep can start already touching the deck after a drop or
+        // a moving platform update. Recover that initial overlap explicitly.
+        void Recover(Vector3D center,IPhysicsCollider shape){
+            using var query=new ColliderQueryArgs(new WorldTransform(center,Quaternion.Identity),shape,.002f)
+                {EntityFilter=new EntityLayerFilter()};
+            using Buffer<NearestQueryHit,Inline16<NearestQueryHit>> hits=new();
+            scene.QueryCollider(hits,in query,CollisionPreset.Default);
+            for(int i=0;i<hits.Count;i++){
+                var h=hits[i];
+                double facing=Vector3D.Dot((Vector3D)h.SeparatingNormal,up);
+                if(h.Body!=localBody?.DEntity && facing>=.55 && h.SeparatingDistance<0)
+                    lift=Math.Max(lift,(.002-h.SeparatingDistance)/facing);
+            }
+        }
+        Recover(Bottom(after),bead);
+        Recover(after.Point(0,Frame.Tail,0),boot);
+        Recover(after.Origin-after.Up*.157,boot);
+        return up*lift;
+    }
+
+    private bool PivotClear(IPhysics physics,Frame from,Frame to)
+    {
+        bool heavy=current.face.Heavy;
+        var before=from.Origin-from.Up*(heavy?.137:.165);
+        var after=to.Origin-to.Up*(heavy?.137:.165);
+        using var bead=physics.AllocateCollider(new SphereColliderArgs(heavy?.054f:.044f));
+        for(int i=0;i<12;i++){
+            double a=i*Math.PI/6;
+            var p=before+(from.Out*Math.Cos(a)+from.Right*Math.Sin(a))*(heavy?.61:.144);
+            var q=after+(to.Out*Math.Cos(a)+to.Right*Math.Sin(a))*(heavy?.61:.144);
             if(SweepSphere(physics,bead,p,q-p)<1)return false;
         }
         return Sweep(physics,from.Origin,to.Origin-from.Origin,.111)>=1;
     }
 
+    // Approximate the Heavy flange by a short disk, radius .61 m.
+    // Impacts and constrained pivots must use the same moment of inertia.
+    private float HeadTransverse=>current.face.Heavy?10f:38f;
     private V Impact(Vector3D point,V normal,V surface,float ratio)
     {
         var v=Local(current.velocity);var w=Local(current.spin);
-        var push=Contact.Resolve(ref v,ref w,Local(nozzle.Up),Contact.Limit(Local(point-MassCenter(nozzle)),.37f),
-            normal,surface,38,100,.22f,.48f,ratio);
+        var push=Contact.Resolve(ref v,ref w,Local(nozzle.Up),Contact.Limit(Local(point-MassCenter(nozzle)),current.face.Heavy?.72f:.37f),
+            normal,surface,HeadTransverse,current.face.Heavy?5.4f:100,.22f,.48f,ratio);
         current.velocity=World(v);current.spin=World(Contact.Limit(w,35));
         return push;
     }
@@ -205,7 +326,7 @@ public sealed partial class HosePlugin
                 var n=Local((Vector3D)h.SeparatingNormal);
                 if(n.LengthSquared()<.5f)continue;
                 n=V.Normalize(n);
-                float kg=link<0?5:.25f,ratio=0;
+                float kg=link<0?5:cable.LinkMass,ratio=0;
                 V surface=default;
                 if(body.TryGet<RigidBodyData>(out var rb)){
                     surface=Local((Vector3D)rb.LinearVelocity);
@@ -229,15 +350,21 @@ public sealed partial class HosePlugin
                     double residual=Math.Min(.035,depth)-Vector3D.Dot(current.separation,normal);
                     if(residual>0)current.separation+=normal*residual;
                 }else{
-                    if(player || surface.LengthSquared()>.01f)current.lastBump=Environment.TickCount64;
+                    // A stationary overlap is already handled by the guide's
+                    // periodic world audit. It must not wake the whole chain
+                    // on every tick just because a joint touches the deck.
+                    if(player || surface.LengthSquared()>.01f){
+                        current.lastBump=Environment.TickCount64;
+                        current.sleeping=false;
+                    }else if(current.sleeping)continue;
                     push=cable.Hit(link,Local(h.Position-start),n,surface,depth,ratio);
                     if(link>=cable.Count-3 && hose.Phase==HosePhase.Dropped){
                         // Share the impulse at the strain relief without multiplying it.
                         if(push.LengthSquared()>.04f)current.quiet=0;
                         var share=push*.4f;
                         cable.Share(link,share);
-                        current.velocity+=World(share)*(.25/5);
-                        current.spin+=Vector3D.Cross(end-MassCenter(nozzle),World(share))*(38*.25/5);
+                        current.velocity+=World(share)*(kg/5);
+                        current.spin+=Vector3D.Cross(end-MassCenter(nozzle),World(share))*(HeadTransverse*kg/5);
                     }
                 }
 #if HOSE_SMOKE
@@ -248,18 +375,29 @@ public sealed partial class HosePlugin
                     RigidBodyDataFunctions.TryApplyImpulse((Vector3)World(-push*kg),h.Position,entity);
             }
         }
-        using var sphere=physics.AllocateCollider(new SphereColliderArgs(.077f));
+        bool heavy=current.face.Heavy;
+        using var sphere=physics.AllocateCollider(new SphereColliderArgs(heavy?.154f:.077f));
         if(hose.Phase==HosePhase.Dropped){
             using var barrel=physics.AllocateCollider(new SphereColliderArgs(.108f));
-            using var bead=physics.AllocateCollider(new SphereColliderArgs(.044f));
+            using var bead=physics.AllocateCollider(new SphereColliderArgs(heavy?.054f:.044f));
             Probe(barrel,nozzle.Origin+nozzle.Up*.055);
             Probe(barrel,nozzle.Origin-nozzle.Up*.072);
             Probe(sphere,end);
-            Probe(bead,nozzle.Origin+nozzle.Right*.165);
+            if(heavy){
+                for(int side=-1;side<=1;side+=2){
+                    var center=nozzle.Origin+nozzle.Right*(side*.444)+nozzle.Up*.174;
+                    Probe(bead,center);
+                    Probe(bead,center+nozzle.Out*.175);
+                    Probe(bead,center-nozzle.Out*.175);
+                }
+            }else Probe(bead,nozzle.Origin+nozzle.Right*.165);
             Probe(sphere,nozzle.Origin-nozzle.Up*.157,rim:true);
-            for(int i=0;i<12;i++){
-                double a=i*Math.PI/6;
-                Probe(bead,nozzle.Origin-nozzle.Up*.165+(nozzle.Out*Math.Cos(a)+nozzle.Right*Math.Sin(a))*.144,rim:true);
+            int samples=heavy?24:12;
+            for(int i=0;i<samples;i++){
+                double a=i*2*Math.PI/samples;
+                var radial=nozzle.Out*Math.Cos(a)+nozzle.Right*Math.Sin(a);
+                Probe(bead,nozzle.Origin-nozzle.Up*(heavy?.137:.165)+radial*(heavy?.61:.144),rim:true);
+                if(heavy && i%2==0)Probe(bead,nozzle.Origin-nozzle.Up*.173+radial*.457,rim:true);
             }
             if(supported){
                 // Rolling resistance, only in contact. Leave free flight undamped.
@@ -293,33 +431,60 @@ public sealed partial class HosePlugin
         var c=current.cable;
         float dt=(now-current.cableTime)*.001f;
         if(hose.Phase==HosePhase.Retracting || hose.Phase==HosePhase.Carrying && now-transitionStart<260){
-            current.restingLine.Wake();c.Reset();current.eased.Clear();current.cableTime=0;return;
+            current.sleeping=false;current.restingLine.Wake();c.Reset();current.eased.Clear();current.cableTime=0;return;
         }
         if(dt<=0)return;
-        c.Fit(current.route,Local(start-current.cableOrigin),dt);
-        current.cableOrigin=start;current.cableTime=now;
-        dt=Math.Min(.05f,dt);
-        int steps=(int)Math.Ceiling(dt*120);
-        for(int j=0;j<steps;j++)c.Step(dt/steps);
-        float freedom=(float)hose.Freedom(hose.Length-current.route.Length);
-        bool ease=hose.Phase is HosePhase.Carrying or HosePhase.Dropped;
+        bool worn=hose.Phase==HosePhase.Backpack && current.packUp!=default;
+        bool ease=worn || hose.Phase is HosePhase.Carrying or HosePhase.Dropped;
         if(!ease)current.eased.Clear();
         bool still=now-current.lastBump>850 && (current.Locked ||
             hose.Phase==HosePhase.Dropped && current.eased.Length>0 && now-current.motionTime>1000 &&
             (current.quiet>=12 || current.velocity.Length()<.025 && current.spin.Length()<.12));
-        if(current.restingLine.Hold(current.route,now,still))return;
+        var motion=Local(start-current.cableOrigin);
+        current.cableTime=now;
+        // Keep Bump and periodic route validation live during sleep.
+        if(current.restingLine.Hold(current.route,now,still && motion.LengthSquared()<1e-8f)){
+            if(!current.sleeping)c.Rest();
+            current.sleeping=true;
+            return;
+        }
+        current.sleeping=false;
+        c.Fit(current.route,motion,dt);
+        current.cableOrigin=start;
+        float freedom=(float)hose.Freedom(hose.Length-current.route.Length);
+        // DrawPath suppresses waves at this same threshold. Keep the
+        // swept guide and collision probes but skip the redundant solve.
+        if(freedom<=.001f && current.route.Length>16 && current.route.Contacts==0){
+            c.Tauten();
+            current.eased.Clear();
+            return;
+        }
+        dt=Math.Min(.05f,dt);
+        int steps=(int)Math.Ceiling(dt*120);
+        for(int j=0;j<steps;j++)c.Step(dt/steps);
         if((ease || c.Peak>.0004f) &&
             source is {} reelPort && PhysicsField?.GetValue(reelPort.Socket) is IPhysics sim){
-            using var shell=sim.AllocateCollider(new SphereColliderArgs(.078f));
+            float lineRadius=reelPort.Heavy?.156f:.078f;
+            using var shell=sim.AllocateCollider(new SphereColliderArgs(lineRadius));
             var axis=Local(current.face.Out);
             float inset=(float)Vector3D.Dot(current.face.Origin-start,current.face.Out);
-            float Cast(V p,V q)=>Route.InsideGuide(p,q,axis,inset,.078f)?1:
+            sweeps.Begin();
+            using var cell=current.route.Length>16?sim.AllocateCollider(new SphereColliderArgs(4.2f)):null;
+            emptyCells.Clear();
+            Route.Cast query=(p,q)=>Route.InsideGuide(p,q,axis,inset,lineRadius) ||
+                cell!=null && OpenSpan(sim,cell,start,p,q)?1:
                 SweepSphere(sim,shell,start+World(p),World(q-p));
+            float Cast(V p,V q)=>sweeps.Cast(p,q,query);
             c.DrawPath(current.route,hose.Length,Cast,freedom);
             if(ease){
                 var g=Local(GravityAt(end));
                 var up=g.LengthSquared()>.01f?-V.Normalize(g):Local(current.face.Up);
-                current.eased.Ease(c.Shape.Length>0?c.Shape:current.route,dt,hose.Length,Cast,up,hose.Phase==HosePhase.Carrying);
+                var tip=Local(end-start);
+                var tail=Local(nozzle.Up);
+                bool Safe(Route r)=>r.ClearsWearer(tip,tail,current.packUp) && r.ClearsHead(tip,tail);
+                var target=c.Shape.Length>0 && (!worn || Safe(c.Shape))?c.Shape:current.route;
+                current.eased.Ease(target,dt,hose.Length,Cast,up,hose.Phase==HosePhase.Carrying,worn);
+                if(worn && !Safe(current.eased))current.eased.Prefix(target.Path,float.MaxValue);
                 if(hose.Phase==HosePhase.Dropped)current.eased.RelaxDrop(Cast,Local(nozzle.Up));
             }
         }else c.DrawPath(current.route,hose.Length,freedom:freedom);

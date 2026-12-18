@@ -20,6 +20,14 @@ internal readonly record struct Frame(Vector3D Origin, Vector3D Right, Vector3D 
         return new Frame(origin, Axis(-1,0,0), Axis(0,1,0), Axis(0,0,-1), size);
     }
 
+    // Preserve the local pose while the cradle translates or rotates.
+    internal Frame Follow(Frame old,Frame next)
+    {
+        Vector3D Turn(Vector3D v)=>next.Right*Vector3D.Dot(v,old.Right)+
+            next.Up*Vector3D.Dot(v,old.Up)+next.Out*Vector3D.Dot(v,old.Out);
+        return this with {Origin=next.Origin+Turn(Origin-old.Origin),Right=Turn(Right),Up=Turn(Up),Out=Turn(Out)};
+    }
+
     internal Frame Roll(double angle)
     {
         double c=Math.Cos(angle),s=Math.Sin(angle);
@@ -33,11 +41,12 @@ internal readonly record struct Frame(Vector3D Origin, Vector3D Right, Vector3D 
         right/=right.Length();
         return this with {Right=right,Up=up,Out=Vector3D.Cross(right,up)};
     }
+    internal bool Heavy { get; init; }
     internal const double HoseSize=1.5;
-    internal const double Tail=.13708; // two molded strain-relief ribs
+    internal const double Tail=.13708; // collision and parking reference inside the hose
     internal static Frame Socket(Port port) => port.Face is {} d ?
         At(d.Transform.Transform*port.Entity.Data.GetWorldTransform(),Math.Max(d.Scale.X,d.Scale.Y)<=.51f?.5:1.5) :
-        At(port.Socket.WorldSpacePivotTransform, port.Socket.Pivot.Translation.Z < -.25 ? 1.5 : .5);
+        At(port.Socket.WorldSpacePivotTransform, port.Socket.Pivot.Translation.Z < -.25 ? 1.5 : .5) with {Heavy=port.Heavy};
 
     internal static Frame Blend(Frame a, Frame b, double t)
     {
@@ -65,13 +74,13 @@ internal readonly record struct Frame(Vector3D Origin, Vector3D Right, Vector3D 
     // Points in the Blender model are measured inwards from the front plane.
     private double Offset => Size < 1 ? .0438804 : .01276024;
     internal Vector3D Front(double x,double y,double depth) => Point(x,y,-depth-Offset);
-    internal float AxisX => Size<1 ? -.078f : -.084f;
-    internal float SeatY => Size<1 ? 0f : -.059f;
-    internal float SeatZ => Size<1 ? .406f : .104f;
-    internal Vector3D Outlet => Front(AxisX,Size<1?0:.163,Size<1?.38:.174);
+    internal float AxisX => Heavy ? 0 : Size<1 ? -.078f : -.084f;
+    internal float SeatY => Heavy ? 0 : Size<1 ? 0f : -.059f;
+    internal float SeatZ => Heavy ? .393f : Size<1 ? .406f : .104f;
+    internal Vector3D Outlet => Heavy ? Front(-.366,.366,.24138) : Front(AxisX,Size<1?0:.163,Size<1?.38:.174);
     internal Vector3D Cradle => Front(AxisX,SeatY,SeatZ);
-    internal Frame Parked => Size<1 ? this with {Origin=Cradle,Up=-Out,Out=Up} : this with {Origin=Cradle};
-    internal Vector3D Button => Front(.396,.101,.001);
+    internal Frame Parked => Heavy ? (this with {Origin=Cradle,Up=Out,Out=-Up}).Roll(Math.PI/4) : Size<1 ? this with {Origin=Cradle,Up=-Out,Out=Up} : this with {Origin=Cradle};
+    internal Vector3D Button => Front(.396,Heavy?.386:.101,Heavy?.085:.001);
 }
 
 internal sealed class Reel
@@ -118,11 +127,25 @@ internal sealed class Reel
             poses.RemoveAt(poses.Count-1);
         }
     }
-    private static WorldTransform AxialPose(Frame frame,Frame face) =>
-        Pose(face.Size<1 ? frame with {Up=frame.Out,Out=-frame.Up} : frame);
-    internal void Rubber(RenderContracts contracts,BlockModelComponent model,Frame face,Route route,Vector3D start,Vector3D eye)
+    private static WorldTransform AxialPose(Frame frame,Frame face)
+    {
+        if(face.Heavy)
+        {
+            // The handle assembly parks at 45 degrees between the corner guides.
+            var aligned=frame.Roll(-Math.PI/4);
+            return Pose(aligned with {Up=-aligned.Out,Out=aligned.Up});
+        }
+        return Pose(face.Size<1 ? frame with {Up=frame.Out,Out=-frame.Up} : frame);
+    }
+    internal readonly Route Surface=new();
+    internal void Rubber(RenderContracts contracts,BlockModelComponent model,Frame face,Route guide,Vector3D start,Vector3D eye,Vector3D tail)
     {
         DetailBegin=DetailEnd=0;
+        var route=Surface;
+        // Depth from the parked feed to the bearing lip in the model.
+        float bore=face.Heavy?.30507f:face.Size<1?.085f:.0195f;
+        route.FlexEnds(guide,HoseView.Local(face.Out),bore,HoseView.Local(tail),face.Heavy,
+            face.Heavy?HoseView.Local((face.Right-face.Up)*.70710678):default);
         float length=route.Length;
         var view=HoseView.Local(eye-start);
         float best=36,nearest=0,arc=0;
@@ -135,8 +158,10 @@ internal sealed class Reel
             arc+=v.Length();
         }
         if(best>=36 || length<.06f){Trim(0);return;}
-        bellows.Fit(route,nearest);
-        int count=bellows.Parts.Count;
+        bellows.Fit(route,nearest,face.Heavy,HoseView.Local(tail));
+        // Creating hundreds of render entities in one frame stalls the
+        // render thread. The continuous strip covers the unbuilt suffix.
+        int count=Math.Min(bellows.Parts.Count,sleeves.Count+24);
         Trim(count);
         float s=(float)face.Size;
         float front=s<1?-.125f:-.375f;
@@ -159,7 +184,9 @@ internal sealed class Reel
             up-=axis*Vector3D.Dot(up,axis);
             if(up.Length()<.001)up=Vector3D.Cross(axis,Math.Abs(axis.Y)<.95?Vector3D.Up:Vector3D.Right);
             up/=up.Length();
-            var pose=AxialPose(face with {Origin=start+p-axis*.216525,Up=axis,Out=up},face);
+            // Orthogonalize before undoing the parked roll on a curved heavy span.
+            var rib=face with {Origin=start+p-axis*.216525,Up=axis,Out=up,Right=Vector3D.Cross(axis,up)};
+            var pose=AxialPose(rib,face);
             if(i==sleeves.Count)
             {
                 var parent=contracts.CreateRootEntity("Sentry bellows",in pose,autoActivate:false);
@@ -178,7 +205,7 @@ internal sealed class Reel
                 poses[i]=pose;
             }
         }
-        DetailBegin=bellows.Begin;DetailEnd=bellows.End;
+        DetailBegin=bellows.Begin;DetailEnd=bellows.VisibleEnd(count);
         static Vector3D World(System.Numerics.Vector3 p)=>new(p.X,p.Y,p.Z);
     }
     internal void Reset()
@@ -192,8 +219,8 @@ internal sealed class Reel
         Forget();
     }
 
-    // Render scene lifetime owns its remaining entities during unload.
-    internal void Forget() { glow=null;sleeves.Clear();poses.Clear();DetailBegin=DetailEnd=0;endModel=disc=default; root=drum=default; }
+    // The client teardown hook disposes live handles before a scene change.
+    internal void Forget() { Surface.Clear();glow=null;sleeves.Clear();poses.Clear();DetailBegin=DetailEnd=0;endModel=disc=default; root=drum=default; }
 
     internal static WorldTransform Pose(Frame frame)
     {
@@ -234,15 +261,16 @@ internal sealed class Reel
         int count = frame.Size < 1 ? 6 : 10;
         var active = remaining < .1 ? new ColorSRGB(1f,.15f,.05f,1f) :
             remaining < .25 ? new ColorSRGB(1f,.6f,.06f,1f) : new ColorSRGB(.1f,.95f,1f,1f);
-        double height=frame.Size<1?.125:.107;
-        double halfWidth=frame.Size<1?.020:.018;
         for (int i=0; i<count; i++)
         {
-            double y = -.238 + (.214*(i+.5)-height*.5)/count;
-            double top = y + height/count;
+            double x=frame.Heavy?.085+.042*(i-4.5):.396;
+            double y=frame.Heavy?.468:-.238+.214*(i+.5)/count;
+            double depth=frame.Heavy?.032:.006;
+            double w=frame.Heavy?.0135:frame.Size<1?.020:.018;
+            double h=frame.Heavy?.0115:(frame.Size<1?.125:.107)/(2*count);
             var color = i < remaining*count ? active : new ColorSRGB(.09f,.14f,.16f,1f);
-            HoseView.Solid(ui,frame.Front(.396-halfWidth,y,.006),frame.Front(.396+halfWidth,y,.006),
-                frame.Front(.396+halfWidth,top,.006),frame.Front(.396-halfWidth,top,.006),color);
+            HoseView.Solid(ui,frame.Front(x-w,y-h,depth),frame.Front(x+w,y-h,depth),
+                frame.Front(x+w,y+h,depth),frame.Front(x-w,y+h,depth),color);
         }
     }
 }

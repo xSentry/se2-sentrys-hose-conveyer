@@ -4,6 +4,7 @@ using Keen.VRage.Core.Services;
 using Keen.VRage.Core.Services.Data;
 using Keen.VRage.Core.Worlds;
 using MonoMod.RuntimeDetour;
+using Keen.VRage.Library.Definitions;
 using ModTask = Keen.VRage.Library.Threading.Task<Keen.Game2.Client.UI.Shared.UGC.Mods.ContainerModManager>;
 using ProjectTask = Keen.VRage.Library.Threading.Task<Keen.VRage.Core.Project.VRageProject>;
 
@@ -19,10 +20,20 @@ public sealed partial class HosePlugin
     {
         if (!File.Exists(Path.Combine(Root,"Sentry Hose","Content","definitionsets.vrb")))
             throw new FileNotFoundException("Missing Sentry Hose content at "+Root);
+        hooks.Add(new Hook(typeof(DefinitionManagerDefinitionSerializationContext).GetMethod("TryLocateDefinition")!, ResolveToolbar));
         hooks.Add(new Hook(typeof(LocalProjectLocator).GetMethod("LoadProjectAsync")!, Locate));
         hooks.Add(new Hook(typeof(ContainerModManager).GetMethod("CreateFromModListAsync")!, Catalog));
         Log("Installed local catalog at "+Root);
     }
+
+    // A placed Heavy shortcut from 0.5.25 serializes the former group id.
+    // Resolve only that id to the combined group when reading the save.
+    private static readonly Guid LegacyHeavyGroup=new("fd88450b-54b6-5a42-a2c3-599651b5c9f3");
+    private static readonly Guid HoseGroup=new("e8f288d4-a676-5701-b5ab-967fda47318f");
+    private delegate bool Lookup(DefinitionManagerDefinitionSerializationContext context,Guid id,Type type,out Definition result);
+    private static bool ResolveToolbar(Lookup original,DefinitionManagerDefinitionSerializationContext context,
+        Guid id,Type type,out Definition result)
+        =>original(context,id==LegacyHeavyGroup?HoseGroup:id,type,out result);
 
     private static ProjectTask Locate(Func<LocalProjectLocator,VRageProjectID,CancellationToken,ProjectTask> original,
         LocalProjectLocator locator, VRageProjectID id, CancellationToken token)

@@ -115,19 +115,19 @@ public sealed partial class HosePlugin
         var path=line.Routed;
         if(line.hose.Phase!=HosePhase.Backpack ||
            line.wearer==null || line.wearer!=localBody || line.obstructed!=0 ||
-           line.held is not {} port || path.Path.Count<2 || client==null)return path;
+           line.held is not {} port || path.Path.Count<2 || client==null)return line.reel.Surface;
         var clock=Environment.TickCount64-line.transitionStart-ShoulderExtraMs;
-        if(line.backpackTransition && clock<258)return path;
+        if(line.backpackTransition && clock<258)return line.reel.Surface;
         var pose=BackpackSeat(BackpackPose(line.wearer),clock);
         var tip=HoseView.Local(pose.Point(0,Frame.Tail,0)-line.start);
-        if((tip-path.Path[^1]).LengthSquared()>.36f)return path;
+        if((tip-path.Path[^1]).LengthSquared()>.36f)return line.reel.Surface;
         backpackDraw.Clear();
-        if(!backpackDraw.Follow(path.Path,tip,0))return path;
+        if(!backpackDraw.Follow(path.Path,tip,0))return line.reel.Surface;
         var contracts=client.Get<Keen.VRage.Render.Contracts.RenderContracts>();
         var model=port.Entity.Get<Keen.Game2.Simulation.WorldObjects.CubeBlocks.Models.BlockModelComponent>();
-        line.reel.Rubber(contracts,model,line.face,backpackDraw,line.start,renderCamera.Position);
+        line.reel.Rubber(contracts,model,line.face,backpackDraw,line.start,renderCamera.Position,pose.Up);
         line.reel.Move(contracts,pose,model,line.face,backpackDraw.Length);
-        return backpackDraw;
+        return line.reel.Surface;
     }
 
     private void BackpackNotice(string text)
@@ -146,17 +146,20 @@ public sealed partial class HosePlugin
         var worn=lines.Find(l=>l.hose.Phase==HosePhase.Backpack);
         if(hose.Phase==HosePhase.Carrying && held is {} reelPort)
         {
+            if(reelPort.Heavy){BackpackNotice(HeavyBackpackNotice);return true;}
             if(worn!=null){BackpackNotice("Backpack already connected");return true;}
             if(!reelPort.Powered){BackpackNotice("Power the hose reel");return true;}
             var target=BackpackPose(body);
             var clear=CanRouteTo(reelPort,target,true,backpack:true);
-            if(!hose.Wear(preview.route.Length,reelPort.Powered,clear))
+            if(!hose.Wear(preview.route.Length,reelPort.Powered,clear,reelPort.Heavy))
             {
                 BackpackNotice("Backpack out of reach or hose path blocked");
                 return true;
             }
             BeginBackpackMotion(body);
             current.wearer=body;
+            current.shoulder=default;
+            current.eased.Clear();
             current.nextProbe=0;
             carryingInput=captureUse=false;
             UpdatePose();

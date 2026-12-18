@@ -17,16 +17,70 @@ internal sealed class HoseView
         ui.DrawQuad((Vector3)(a-eye),uv,(Vector3)(b-eye),uv,(Vector3)(c-eye),uv,(Vector3)(d-eye),uv,color);
     }
 
-    internal void Draw(UI3DSessionComponent ui,Vector3D origin,Route route,double size,float detailBegin,float detailEnd)
+    // Quantize only the final lighting value. Avoid repeating the sRGB
+    // conversion at every rib of a long, nearly straight run.
+    private static readonly ColorSRGB[] rubberColors=Enumerable.Range(0,1025).Select(i=>{
+        float value=i/4096f;
+        return new ColorSRGB(value,value*1.03f,value*1.07f,1);
+    }).ToArray();
+
+    private static (float sin,float cos)[] Circle(int count,float offset)=>
+        Enumerable.Range(0,count).Select(j=>MathF.SinCos(MathF.Tau*(j+offset)/count)).ToArray();
+    private static readonly (float sin,float cos)[] nearRim=Circle(12,0),nearNormals=Circle(12,.5f),
+        farRim=Circle(8,0),farNormals=Circle(8,.5f);
+
+    internal Keen.Game2.Client.GameSystems.CameraSystems.CameraComponent? Camera;
+    // Planes come from the actual render camera, including spectator views.
+    // Cull complete bounding spheres before tessellating individual ribs.
+    private readonly record struct Plane(V Normal,float Offset)
+    {
+        internal static Plane From(double a,double b,double c,double d,Vector3D eye)
+        {
+            double length=Math.Sqrt(a*a+b*b+c*c);
+            if(length<1e-8)return default;
+            return new(new V((float)(a/length),(float)(b/length),(float)(c/length)),
+                (float)((a*eye.X+b*eye.Y+c*eye.Z+d)/length));
+        }
+    }
+
+    internal void Draw(UI3DSessionComponent ui,Vector3D origin,Route route,double size,float detailBegin,float detailEnd,bool heavy)
     {
         if(route.Path.Count<2)return;
         float scale=(float)size;
         if(detailBegin==0 && detailEnd>=route.Length)return;
         var eye=ui.CameraTransform;
         var toEye=Local(eye-origin);
+        Span<Plane> planes=stackalloc Plane[4];
+        bool clip=false;
+        if(Camera is {} camera){
+            var m=camera.ViewProjectionMatrix;
+            for(int i=0;i<2;i++){
+                double sign=i==0?-1:1;
+                planes[i]=Plane.From(m.M14+sign*m.M11,m.M24+sign*m.M21,m.M34+sign*m.M31,m.M44+sign*m.M41,eye);
+                planes[i+2]=Plane.From(m.M14+sign*m.M12,m.M24+sign*m.M22,m.M34+sign*m.M32,m.M44+sign*m.M42,eye);
+            }
+            // Skip culling if UI and world transforms refer to different eyes.
+            clip=true;
+            foreach(var plane in planes)clip&=Math.Abs(plane.Offset)<.5f;
+        }
         float pitch=scale*.189f/13;
-        const int facets=12;
-        Span<Vector3D> rings=stackalloc Vector3D[2*facets];
+        // Reduce radial tessellation only once the entire tube is far
+        // away. Keep the same rib pitch and a single topology per span.
+        bool nearView=true;
+        if(route.Length>16 && detailEnd==0){
+            float threshold=heavy?16:10;
+            nearView=false;
+            for(int i=1;i<route.Path.Count;i++){
+                var a=route.Path[i-1];var v=route.Path[i]-a;
+                var closest=a+v*Math.Clamp(V.Dot(toEye-a,v)/Math.Max(v.LengthSquared(),1e-10f),0,1);
+                if(V.DistanceSquared(toEye,closest)<threshold*threshold){nearView=true;break;}
+            }
+        }
+        var rim=nearView?nearRim:farRim;
+        var normals=nearView?nearNormals:farNormals;
+        int facets=rim.Length;
+        Span<Vector3> rings=stackalloc Vector3[2*facets];
+        var uv=new Vector2(.5f,.5f);
         var previous=rings[..facets];
         var current=rings[facets..];
         V side=default;
@@ -47,8 +101,21 @@ internal sealed class HoseView
             for(int chunk=0;chunk<chunks;chunk++)
             {
                 V a=start+axis*(len*chunk), b=a+axis*len;
+                if(clip){
+                    var mid=(a+b)*.5f-toEye;
+                    bool hidden=false;
+                    foreach(var plane in planes){
+                        if(V.Dot(plane.Normal,mid)+plane.Offset>=-len*.5f-.5f)continue;
+                        hidden=true;break;
+                    }
+                    if(hidden){
+                        distance+=len;
+                        first=true;side=default;
+                        continue;
+                    }
+                }
                 float near=(toEye-V.Lerp(a,b,Math.Clamp(V.Dot(toEye-a,axis)/len,0,1))).Length();
-                int detail=near<scale*6?3:near<scale*14?2:near<scale*25?1:0;
+                int detail=near<scale*(heavy?8:6)?3:near<scale*(heavy?18:14)?2:near<scale*(heavy?32:25)?1:0;
                 float period=detail==3?pitch:detail==2?pitch*2:detail==1?pitch*4:1;
                 int count=detail==3?3:detail>0?2:1;
                 int section=(int)MathF.Floor(distance/period);
@@ -74,23 +141,22 @@ internal sealed class HoseView
                     var radial=V.Cross(tangent,side);
                     float radius=scale*(detail==0?.047f:phase==0?.042f:.051f);
                     if(distance+offset<.024f*scale || route.Length-distance-offset<.024f*scale)radius=.041f*scale;
+                    if(heavy)radius*=2;
                     for(int j=0;j<facets;j++)
                     {
-                        float angle=MathF.Tau*j/facets;
-                        var point=center+radius*(side*MathF.Cos(angle)+radial*MathF.Sin(angle));
-                        current[j]=origin+new Vector3D(point.X,point.Y,point.Z);
+                        var point=(center-toEye)+radius*(side*rim[j].cos+radial*rim[j].sin);
+                        current[j]=new Vector3(point.X,point.Y,point.Z);
                     }
                     if(!first && (distance+offset<detailBegin+.012f || distance+offset>detailEnd-.012f))
                     for(int j=0;j<facets;j++)
                     {
                         int n=(j+1)%facets;
-                        float angle=MathF.Tau*(j+.5f)/facets;
-                        var normal=side*MathF.Cos(angle)+radial*MathF.Sin(angle);
+                        var normal=side*normals[j].cos+radial*normals[j].sin;
                         // UI geometry has no self-depth buffer. Cull the far wall.
                         if(V.Dot(normal,toEye-center)<-radius)continue;
                         float light=.82f+.23f*normal.Y+.12f*normal.X;
                         float rubber=(radius>priorRadius?.175f:radius<priorRadius?.052f:.125f)*light;
-                        Solid(ui,previous[j],previous[n],current[n],current[j],new ColorSRGB(rubber,rubber*1.03f,rubber*1.07f,1));
+                        ui.DrawQuad(previous[j],uv,previous[n],uv,current[n],uv,current[j],uv,rubberColors[(int)(rubber*4096+.5f)]);
                     }
                     priorRadius=radius;
                     current.CopyTo(previous);

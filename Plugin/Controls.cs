@@ -100,7 +100,7 @@ public sealed partial class HosePlugin
                 int length=a.Capacity;
                 var candidates=cached.Where(p=>!p.Reel && p.System!=a.System &&
                     (p.Position-a.Position).Length()<=length && !Busy(p.Entity) &&
-                    p.Free && p.Small && p.Powered).Take(2).ToArray();
+                    p.Free && a.Fits(p) && p.Powered).Take(2).ToArray();
                 if(candidates.Length!=1)
                 {
                     Say(candidates.Length==0?"No compatible connector in range":"Multiple connectors in range | attach by hand");
@@ -119,9 +119,23 @@ public sealed partial class HosePlugin
     }
 
     private const string text="Connect inventories across two grids without locking them together. R switches between 25 m and 150 m reels. Both fit 0.5 m conveyor ports. F to grab, F again to attach or drop. F on the yellow switch to rewind.";
+    private const string HeavyBackpackNotice="Heavy hose requires a large docking connector";
     private static Dictionary<string,string> English()
     {
         var strings=new Dictionary<string,string>{{"Hose Connector","Hose Connector"},{text,text}};
+        const string heavy="150 m heavy hose for large docking connectors only. F to grab, attach or drop. F on the yellow switch to rewind. Cannot connect to a backpack.";
+        strings[heavy]=heavy;
+        strings[HeavyBackpackNotice]=HeavyBackpackNotice;
+        foreach(var notice in new[]{"Backpack already connected","Power the hose reel",
+            "Backpack out of reach or hose path blocked","Backpack disconnected","Hose in hand"})
+            strings[notice]=notice;
+        // The HUD treats text notifications as localization keys, including
+        // the configured unclip key. Only single capital letters are valid.
+        for(char key='A';key<='Z';key++){
+            string notice=$"Backpack connected | {key} to unclip";
+            strings[notice]=notice;
+        }
+        strings["Heavy Hose Connector"]="Heavy Hose Connector";
         foreach(var value in new[]{"Toggle","Automatic rewind","Show","Hose status","Retract","Reel","Connect","Hose"})
             strings[value]=value;
         return strings;
@@ -137,7 +151,10 @@ public sealed partial class HosePlugin
             using var standard=new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(strings));
             package.EarlyInitializeBase(standard);
             if(package.CurrentCulture.ToString().StartsWith("de",StringComparison.OrdinalIgnoreCase))
+            {
+                strings[HeavyBackpackNotice]="Der schwere Schlauch benötigt einen großen Andockverbinder.";
                 strings[text]="Verbindet Inventare ohne starre Kopplung. R wechselt die Größe. Strg+J wählt die Länge. F greift den Schlauch, erneutes F verbindet ihn oder legt ihn ab. F am gelben Schalter rollt ihn ein.";
+            }
             using var local=new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(strings));
             package.EarlyInitializeLocalized(local);
         }

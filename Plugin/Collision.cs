@@ -47,8 +47,9 @@ public sealed partial class HosePlugin
     {
         // Sweep the strain relief as well as the handle. If the eye is
         // already inside that reserve, keep the smaller rigid grip guard.
+        bool heavy=source?.Heavy==true;
         var reach=desired.Origin-eye;
-        using var sleeve=physics.AllocateCollider(new SphereColliderArgs((float)(desired.Size*(Frame.Tail+.15)+.14)));
+        using var sleeve=physics.AllocateCollider(new SphereColliderArgs((float)(heavy?.73:desired.Size*(Frame.Tail+.15)+.14)));
         using var full=new ColliderCastArgs(new WorldTransform(eye,Quaternion.Identity),(Vector3)reach,sleeve)
             {EntityFilter=new EntityLayerFilter()};
         var room=WorldHit(physics,in full,out _);
@@ -62,10 +63,10 @@ public sealed partial class HosePlugin
             // wider clearance for sweeping around the far side of a block.
             const double nearReach=.62;
             if(reserve>=nearReach)return desired with {Origin=eye+reach*reserve};
-            double grip=Math.Min(nearReach,Sweep(physics,eye,reach,desired.Size*.204+.012));
+            double grip=Math.Min(nearReach,Sweep(physics,eye,reach,heavy?.70:desired.Size*.204+.012));
             var boot=desired.Up*(desired.Size*(Frame.Tail+.15));
             if(grip>reserve){
-                bool Clear(double t)=>Sweep(physics,eye+reach*t,boot,.084)>=1;
+                bool Clear(double t)=>Sweep(physics,eye+reach*t,boot,heavy?.16:.084)>=1;
                 if(Clear(grip))return desired with {Origin=eye+reach*grip};
                 for(int step=0;step<5;step++){
                     double mid=(reserve+grip)*.5;
@@ -74,7 +75,7 @@ public sealed partial class HosePlugin
             }
             return desired with {Origin=eye+reach*reserve};
         }
-        using var shape=physics.AllocateCollider(new SphereColliderArgs((float)(desired.Size*.204+.012)));
+        using var shape=physics.AllocateCollider(new SphereColliderArgs((float)(heavy?.70:desired.Size*.204+.012)));
         for(int attempt=0;attempt<3;attempt++)
         {
             var offset=desired.Origin-eye;
@@ -91,9 +92,26 @@ public sealed partial class HosePlugin
     }
 
     private readonly Route carryGuide=new();
+    private readonly SweepCache sweeps=new();
+
+    // A convex empty sphere contains the entire swept tube if both endpoints
+    // are inside its eroded radius. Never share results across scene passes.
+    private readonly Dictionary<V,bool> emptyCells=new(128);
+    private bool OpenSpan(IPhysics scene,IPhysicsCollider cell,Vector3D origin,V a,V b)
+    {
+        var mid=(a+b)*.125f;
+        var center=new V(MathF.Round(mid.X),MathF.Round(mid.Y),MathF.Round(mid.Z))*4;
+        if(V.DistanceSquared(a,center)>16 || V.DistanceSquared(b,center)>16)return false;
+        if(emptyCells.TryGetValue(center,out var free))return free;
+        using var args=new ColliderQueryArgs(new WorldTransform(origin+World(center),Quaternion.Identity),cell,.002f)
+            {EntityFilter=new EntityLayerFilter()};
+        using Buffer<NearestQueryHit,Inline1<NearestQueryHit>> hits=new();
+        scene.QueryCollider(hits,in args,CollisionPreset.Default);
+        return emptyCells[center]=hits.Count==0;
+    }
     private readonly Line preview=new();
     private static Frame Seat(Port port,Frame socket,double seat) =>
-        new(socket.Origin+socket.Out*(Frame.HoseSize*.119+.125*(1-seat)-(port.Face==null?.022:.004)),
+        new(socket.Origin+socket.Out*(Frame.HoseSize*.119+.125*(1-seat)-(port.Face!=null?.004:socket.Size>1?.01914036:.022)),
             socket.Right,socket.Out,-socket.Up,Frame.HoseSize);
 
     // Check the seated position before either inventory graph is changed.
@@ -107,6 +125,7 @@ public sealed partial class HosePlugin
     {
         var face=Frame.Socket(reelPort);
         preview.lastOrigin=current.lastOrigin;
+        preview.shoulder=default;
         preview.start=face.Outlet;
         preview.nozzle=target;
         preview.end=preview.nozzle.Point(0,Frame.Tail,0);
@@ -124,36 +143,39 @@ public sealed partial class HosePlugin
         ref var nozzle=ref current.nozzle;
         ref var end=ref current.end;
         var path=current.route;
+        path.HeavyHead=carryGuide.HeavyHead=current.eased.HeavyHead=face.Heavy;
         var now=Environment.TickCount64;
         float size=(float)Frame.HoseSize;
         var startPoint=start;
-        V a=HoseView.Local(face.Out*(Math.Max(face.Size*.12+size*.125,Vector3D.Dot(face.Origin-startPoint,face.Out)+size*.10)));
+        V a=HoseView.Local(face.Out*(Math.Max(.14,Vector3D.Dot(face.Origin-startPoint,face.Out)+(face.Heavy?.17:.09))));
         V tip=HoseView.Local(end-start);
-        V b=tip+HoseView.Local(nozzle.Up*(size*(hose.Phase==HosePhase.Carrying?.096:.15)));
+        bool worn=backpack || hose.Phase==HosePhase.Backpack &&
+            (!current.backpackTransition || now-current.transitionStart>=ShoulderExtraMs+258);
+        V b=tip+HoseView.Local(nozzle.Up*(worn?.30:size*(face.Heavy?.103:.062)));
         V movement=HoseView.Local(current.lastOrigin-start);
-        if(now<current.nextProbe && movement.LengthSquared()<1e-8f && path.Path.Count>0 &&
+        if(!current.shoulder.Turning && now<current.nextProbe && movement.LengthSquared()<1e-8f && path.Path.Count>0 &&
             V.DistanceSquared(tip,path.Path[^1])<1e-8f && V.DistanceSquared(a,current.lead)<1e-8f && V.DistanceSquared(b,current.tail)<1e-8f)return;
         current.lastOrigin=start;
         current.lead=a;
         current.tail=b;
         current.nextProbe=now+((camera.Position-start).Length()>24?230:65);
         var physics=PhysicsField?.GetValue(port.Socket) as IPhysics;
-        float radius=.054f*size;
+        float radius=(face.Heavy?.108f:.057f)*size;
         using var sphere=physics?.AllocateCollider(new SphereColliderArgs(radius));
         // The socket collider includes the empty guide. Only exempt
         // travel along its axis, inside the recessed part of the bore.
         var bore=HoseView.Local(face.Out);
         float inset=(float)Vector3D.Dot(face.Origin-startPoint,face.Out);
-        float Cast(V p,V q){
+        sweeps.Begin();
+        using var cell=tip.LengthSquared()>256?physics?.AllocateCollider(new SphereColliderArgs(4.2f)):null;
+        emptyCells.Clear();
+        Route.Cast query=Query;
+        float Cast(V p,V q)=>sweeps.Cast(p,q,query);
+        float Query(V p,V q){
             if(sphere==null)return 1;
             if(Route.InsideGuide(p,q,bore,inset,radius))return 1;
+            if(cell!=null && OpenSpan(physics!,cell,startPoint,p,q))return 1;
             return SweepSphere(physics!,sphere,startPoint+World(p),World(q-p));
-        }
-        // Shorten the exit lead before an adjacent obstacle. Keep the final
-        // ring seated even when the free coupling rests against the ground.
-        if(face.Size>1 && tip.Length()>.65f){
-            var extended=a+HoseView.Local(face.Out)*(.125f*Math.Clamp((tip.Length()-.65f)/.75f,0f,1f));
-            if(Cast(a,extended)>=1)a=extended;
         }
         bool guiding=hose.Phase==HosePhase.Retracting ||
             hose.Phase==HosePhase.Carrying && current.fromCradle && now-transitionStart<260;
@@ -176,10 +198,31 @@ public sealed partial class HosePlugin
         float fall=hose.Phase==HosePhase.Dropped?.5f*MathF.Pow(Math.Clamp((now-current.motionTime)*.001f,0,2),2):0;
         var bow=HoseView.Local(-face.Up);
         if(Math.Abs(V.Dot(tip,bow))>.96f*tip.Length())bow=HoseView.Local(face.Right);
+        // A swivelling outlet does not spin the entire suspended span.
+        // Transport its transverse direction with the chord in zero gravity.
+        if(probe==null && headGravity.Length()<.01 && tip.LengthSquared()>1 &&
+            hose.Phase is HosePhase.Dropped or HosePhase.Connected){
+            var axis=V.Normalize(tip);
+            var heldBow=current.freeBow-axis*V.Dot(axis,current.freeBow);
+            if(heldBow.LengthSquared()>.01f)bow=V.Normalize(heldBow);
+            current.freeBow=bow;
+        }else current.freeBow=default;
         if(hose.Phase==HosePhase.Retracting)sag*=.25f;
         bool freeHead=hose.Phase==HosePhase.Backpack || probe!=null || current.Locked || !guiding && (hose.Phase==HosePhase.Dropped || hose.Phase==HosePhase.Carrying && now-transitionStart>455);
         bool ClearHead()=>!freeHead || path.ClearsHead(tip,HoseView.Local(current.nozzle.Up));
-        bool clear=path.Solve(a,b,tip,HoseView.Local(down),movement,radius,hose.Length,sag,Cast,Gravity,bow:bow,reel:hose,fall:fall) && ClearHead();
+        // Keep supported spans in place between full contact searches.
+        // Never reuse across a moving outlet, an impulse or a failed sweep.
+        if(probe==null && hose.Phase==HosePhase.Dropped && now<current.nextDrape &&
+            movement.LengthSquared()<1e-8f && now-current.lastBump>65 && current.obstructed==0 &&
+            path.MoveTail(current.lastClear,tip,HoseView.Local(nozzle.Up),Cast,hose.Length))return;
+        // Open falls need fewer full searches once the last contact is
+        // far above the tip. Intermediate ticks still sweep the moving end.
+        current.nextDrape=hose.Phase==HosePhase.Dropped ? now+(tip.Length()>16?100:50) : 0;
+        bool dropped=probe==null && hose.Phase==HosePhase.Dropped;
+        bool clear=dropped && movement.LengthSquared()<1e-8f &&
+            path.TryWrap(a,b,tip,HoseView.Local(down),radius,hose.Length,sag,Cast,Gravity,bow,hose,fall) && ClearHead();
+        if(!clear)clear=path.Solve(a,b,tip,HoseView.Local(down),movement,radius,hose.Length,sag,Cast,Gravity,bow:bow,reel:hose,fall:fall) && ClearHead();
+        path.RememberWrap(dropped && clear && path.Length<=hose.Length);
 #if HOSE_SMOKE
         if(step==96 && !clear && current.obstructed==0 && clientChecks%120==0)
             Log($"Blocked {hose.Phase} a={a} b={b} tip={tip} direct={Cast(a,b)} lead={tailRoom}");
@@ -202,15 +245,35 @@ public sealed partial class HosePlugin
                 }
             }
         }
-        if(backpack || hose.Phase==HosePhase.Backpack)
+        if(worn && localBody!=null)
         {
             var tail=HoseView.Local(nozzle.Up);
-            var torso=tip-tail*.72f;
-            if(V.Dot(a-tip,tail)<-.6f && (!clear || path.PassesNear(torso,.41f)))
-                clear=path.AroundBackpack(a,tip,tail,HoseView.Local(nozzle.Right),radius,Cast,sag,Gravity,bow,hose);
+            var up=HoseView.Local(Frame.At(localBody.Entity.Data.GetWorldTransform(),1).Up);
+            if(Math.Abs(V.Dot(tail,up))>.98f)up=-HoseView.Local(nozzle.Out);
+            current.packUp=up;
+            bool direct=clear && path.ClearsWearer(tip,tail,up);
+            bool alreadyWrapped=current.shoulder.Wrapped;
+            var offset=current.shoulder.Update(a-tip,tail,up,(now-current.cableTime)*.001f,!direct);
+            if(current.shoulder.Wrapped){
+                bool Wrap(V v,float forward=.91f)=>path.AroundBackpack(a,tip,tail,v,radius,Cast,sag,Gravity,bow,hose,forward)
+                    && path.ClearsWearer(tip,tail,up);
+                // Adjust the approach on this shoulder first. Once seated
+                // the other side is reachable only by going around the suit.
+                clear=Wrap(offset) || Wrap(offset*1.12f,1.14f) || Wrap(offset*.91f,.72f);
+                if(!clear && !alreadyWrapped && !current.shoulder.Turning && Wrap(-offset)){
+                    current.shoulder.OtherSide();
+                    clear=true;
+                }
+                if(!clear && direct)
+                    clear=path.Solve(a,b,tip,HoseView.Local(down),movement,radius,hose.Length,sag,Cast,Gravity,bow:bow,reel:hose)
+                        && ClearHead() && path.ClearsWearer(tip,tail,up);
+            }
         }
-        // When the head enters its own guide the standard lead extends
-        // beyond the ferrule. Shorten both leads together before routing.
+        else {current.packUp=default;current.shoulder=default;}
+        // Before trying other relief angles, see if the supported route
+        // can simply follow the new terminal pose.
+        if(!clear && dropped && face.Heavy && movement.LengthSquared()<1e-8f && current.lastClear.Count>2)
+            clear=path.MoveTail(current.lastClear,tip,HoseView.Local(nozzle.Up),Cast,hose.Length);
         if(!clear && hose.Phase==HosePhase.Dropped)
         {
             // Use a short tangent above the ground, leaving room for the first
@@ -232,6 +295,8 @@ public sealed partial class HosePlugin
                     clear=path.SolveBoot(a,foot,knee,tip,radius,hose.Length,Cast,sag,Gravity,bow,hose,fall) && ClearHead();
                 }
             }
+            // When the disc tips on impact, most relief candidates intersect
+            // it. Validate the bend first, then load the winning route once.
             foreach(float scale in new[]{1.55f,1.12f,.8f}){
                 if(clear)break;
                 var lead=axis-lift*Math.Max(0,V.Dot(axis,lift));
@@ -239,7 +304,10 @@ public sealed partial class HosePlugin
                 var relief=tip+V.Normalize(lead)*(radius*scale);
                 if(Cast(tip,relief)<1)continue;
                 path.Clear();
-                if(path.Solve(a,relief,tip,default,default,radius,hose.Length,(float)hose.Sag(tip.Length()),Cast,Gravity,bow:bow,reel:hose,fall:fall) && ClearHead()){clear=true;break;}
+                if(!path.Solve(a,relief,tip,default,default,radius,hose.Length,face.Heavy?0:sag,
+                    Cast,Gravity,bow:bow,reel:hose,fall:fall) || !ClearHead())continue;
+                if(face.Heavy)path.Settle(fall,hose.Length,Cast,Gravity,hose);
+                if(ClearHead()){clear=true;break;}
             }
         }
         // A hanging span must not arrest the rotation of the coupling
@@ -250,8 +318,9 @@ public sealed partial class HosePlugin
         }
         if(!clear && hose.Phase==HosePhase.Dropped && current.lastClear.Count>2)
         {
+            // lastClear already carries the gravity load. Applying the full
+            // accumulated drop again each tick feeds a loop below the head.
             clear=path.MoveTail(current.lastClear,tip,HoseView.Local(nozzle.Up),Cast,hose.Length);
-            if(clear)path.Settle(fall,hose.Length,Cast,Gravity,hose);
         }
         if(!clear && tip.Length()<.94f && tip.Length()>.001f){
             var axis=HoseView.Local(face.Out);
@@ -322,6 +391,8 @@ public sealed partial class HosePlugin
             current.obstructed=0;
             return;
         }
+        if(clear && worn && current.packUp!=default)
+            clear=path.ClearsWearer(tip,HoseView.Local(nozzle.Up),current.packUp);
         if(!clear)
         {
             if(current.obstructed==0)current.obstructed=now;

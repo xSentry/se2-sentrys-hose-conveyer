@@ -10,10 +10,11 @@ namespace SentryHose;
 
 public sealed partial class HosePlugin
 {
-    // Server compositions from the two reel prefabs and their stock receivers.
+    // Server compositions from the reel prefabs and their stock receivers.
     private static readonly Dictionary<Guid,Guid> receivers=new()
     {
         [new("d8c7676e-1e5a-5457-9135-e96b9e37e6d0")]=new("cfa99ff7-fd8d-4599-8acd-7f9fff4825d8"),
+        [new("4949178b-7ff4-5259-9124-919766de76b8")]=new("86c1fa1c-e6a0-44d8-bbdc-f5604202151c"),
         [new("54489300-85b8-56ad-9c78-8e142133ce8d")]=new("86c1fa1c-e6a0-44d8-bbdc-f5604202151c")
     };
     private readonly Dictionary<Guid,EntityCompositeDefinition> reelDefinitions=[];
@@ -34,6 +35,11 @@ public sealed partial class HosePlugin
                 setMounts.Invoke(target,[stock.MountPointsGroupsPerDirection]);
         }
     }
+    private static readonly Guid IndustrialKind=new("2c1405b1-e74b-5065-beec-6a179f35ae69");
+    private static readonly Guid IndustrialReel=new("54489300-85b8-56ad-9c78-8e142133ce8d");
+    private static readonly MethodInfo setBlocks=typeof(BlockKindDefinition).GetMethod("SetBlocks",
+        BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance)!;
+
     private void InstallProgression()
     {
         hooks.Add(new Hook(typeof(BlockKindDefinitionPostProcessor).GetMethod("PostProcess",[typeof(BlockKindDefinition)])!,CollectReels));
@@ -43,6 +49,11 @@ public sealed partial class HosePlugin
         BlockKindDefinitionPostProcessor processor,BlockKindDefinition kind)
     {
         original(processor,kind);
+        // G uses the first composition of the first kind. Keep the assigned
+        // sizes and saved IDs intact, but lead with the industrial reel.
+        if(kind.Guid==IndustrialKind && kind.Blocks.Length==2 &&
+           kind.Blocks[1].Guid==IndustrialReel)
+            setBlocks.Invoke(kind,[System.Collections.Immutable.ImmutableArray.Create(kind.Blocks[1],kind.Blocks[0])]);
         foreach(var block in kind.Blocks)
             if(receivers.ContainsKey(block.Guid))reelDefinitions[block.Guid]=block;
             else if(receivers.ContainsValue(block.Guid))mountSources[block.Guid]=block.TryGetDefinition<CubeBlockComponent,CubeBlockDefinition>()!;

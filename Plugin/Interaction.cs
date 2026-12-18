@@ -120,6 +120,7 @@ public sealed partial class HosePlugin
     private long nextFaceRefresh;
     private Port? AimedSurface(Session world)
     {
+        if(held?.Heavy==true)return null;
         if(Environment.TickCount64>=nextFaceRefresh)
         {
             nextFaceRefresh=Environment.TickCount64+350;
