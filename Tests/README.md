@@ -1,6 +1,6 @@
 # Single-player test matrix
 
-Run Release.ps1 to build the standard DLL and verify the desktop package. The static tests validate content IDs and both prefab chains. RetailChecks loads the retail assemblies in a separate process and exercises the renderer API with graphics disabled. Tests/Program.cs checks the state machine, finite geometry, length limits, backpack routing and 1,000 deflected cable paths.
+Run Release.ps1 to build the standard DLL and verify the desktop package. The static tests validate content IDs and all three prefab chains. RetailChecks loads the retail assemblies in a separate process and exercises the renderer API with graphics disabled. Tests/Program.cs checks the state machine, finite geometry, length limits, backpack routing and 1,000 deflected cable paths.
 
 ## Live diagnostic build
 

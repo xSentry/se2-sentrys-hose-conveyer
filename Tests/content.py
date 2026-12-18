@@ -20,7 +20,7 @@ for path in content.glob('*.def'):
     assert id not in seen and id.bytes_le in defsets, path.name
     seen.add(id)
     assert path.read_bytes()==(src/'Content'/path.name).read_bytes()
-assert len(seen)==22 and read('ReelIndicator')['EmissivityMultiplier']==175
+assert len(seen)==32 and read('ReelIndicator')['EmissivityMultiplier']==175
 from struct import unpack_from
 for suffix in ('cm','nr','add'):
     raw=(content/('SentryFinish_'+suffix+'.dds')).read_bytes()
@@ -32,19 +32,23 @@ channels=load(src/'Assets/SentryFinish_add.comptex')['PresetModel']['TextureSour
 assert channels[2]['Texture']=='{G}'+load(mask.with_suffix('.png.meta'))['AssetID']
 print("4K color/metal, normal/roughness, AO and paint-mask binding verified")
 icons=set()
-for size in ('50','150'):
+for size in ('50','150','Heavy'):
     prefix='Hose'+size
-    kind='Hose150Kind'
+    heavy=size=='Heavy'
+    kind='HoseHeavyKind' if heavy else 'Hose150Kind'
     group='Hose150Group'
-    assert read(kind)['Name']=='Hose Connector'
-    assert '25 m and 150 m' in read(kind)['Description']
+    assert read(kind)['Name']==('Heavy Hose Connector' if heavy else 'Hose Connector')
+    assert ('large docking connectors only' if heavy else '25 m and 150 m') in read(kind)['Description']
     block=prefix+'_ConnectorsPowerableBlockDefinition'
     assert gid(block) in (repo/'Plugin/Bridge.cs').read_text(encoding='utf8')
+    if heavy:
+        assert read(kind)['Description'] in (repo/'Plugin/Controls.cs').read_text(encoding='utf8')
+        assert gid(prefix+'_ServerComposition') in (repo/'Plugin/Progression.cs').read_text(encoding='utf8')
     check_ref(block,'BlockKind',kind)
     check_ref(block,'Recipe',prefix+'_BlockRecipeDefinition')
     assert read(kind)['BlockGroups'][0]['Value']==gid(group)
     assert read(group)['Subcategories'][0]['Value']=='60ccbebe-d1e2-4ff5-8c01-13b9c711a998'
-    assert read(group)['Name']==read(kind)['Name']==read(block)['UIData']['Name']
+    assert read(group)['Name']=='Hose Connector' and read(kind)['Name']==read(block)['UIData']['Name']
     icon=load(src/'Assets'/(prefix+'.png.meta'))['AssetID']
     assert read(block)['UIData']['Icon']=='{G}'+icon 
     name=(prefix+'.png').encode('utf-16le')
@@ -68,6 +72,7 @@ for size in ('50','150'):
         assert len(geom)==4
         for level,limit in ((1,8),(2,6)):
             slots=geom[level]['UsedMaterials']
+            if heavy:assert 'Spool_Chrome' in slots
             assert len(slots)<=limit and {'PaintedMetalColorable','EmissiveGreen','SentryFinish','Stowed_SentryFinish','Stowed_Rubber'}<=set(slots)
         assert geom[3]['UsedMaterials']==['SentryFinish']
         for i,item in enumerate(geom):
@@ -86,7 +91,7 @@ for size in ('50','150'):
         assert {x['Value']['MeshPart'].split('-')[-1] for x in states}==material_ids
     assert all(x['Value']['ShowPart'] for x in states)
     icons.add(icon)
-    binding=prefix+'_Connector'+size
+    binding=prefix+'_Connector'+('150' if heavy else size)
     check_ref(binding,'ServerComposite',prefix+'_ServerComposition')
     check_ref(binding,'ClientPrefab',prefix+'_Client')
     for role in ('Server','Client'):
@@ -97,7 +102,7 @@ for size in ('50','150'):
         if prefab.endswith('_Client'):assert indicator['Guid'] in refs
         assert {gid(block),gid(prefix+'_BlockModelDefinition')} <= refs
     print(read(kind)['Name'], 'OK')
-assert len(icons)==2
+assert len(icons)==3
 assert not any('.DrawTriangle(' in p.read_text(encoding='utf8') for p in (repo/'Plugin').glob('*.cs'))
-print('22 unique cached definitions, six native models, 14 FBXs, two icons, both prefab chains and renderer checks passed')
+print('32 unique cached definitions, nine native models, 21 FBXs, three icons, all prefab chains and renderer checks passed')
 

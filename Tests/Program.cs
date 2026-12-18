@@ -6,6 +6,163 @@ static void Require(bool condition, string rule)
     if (!condition) throw new InvalidOperationException(rule);
 }
 
+
+if(!args.Contains("--ledge")){
+    var a=new HoseContacts();var b=new HoseContacts();
+    var x=new Route{HeavyHead=true};x.Add(default);x.Add(Vector3.UnitX*12);
+    var z=new Route{HeavyHead=true};z.Add(default);z.Add(Vector3.UnitZ*12);
+    foreach(float y in new[]{.1f,0f,-.015f}){
+        var offset=new Vector3(6,y,-6);
+        a.Begin(x,default,.153f,150);b.Begin(z,offset,.153f,150);
+        for(int pass=0;pass<5 && a.Separate(b);pass++){}
+        a.Finish();b.Finish();
+        Require(a.Shape.Length>=12 && b.Shape.Length>=12,"crossing hoses deflect");
+        var p=a.Shape.Path;var q=b.Shape.Path;
+        for(int i=1;i<p.Count;i++)for(int j=1;j<q.Count;j++)
+            Require(HoseContacts.Gap(p[i-1],p[i],q[j-1]+offset,q[j]+offset,out _,out _).Length()>=.306f,
+                "whole capsules separated at crossing");
+    }
+    for(int tick=1;tick<=75;tick++){
+        var offset=new Vector3(6,-.015f-tick*.008f,-6);
+        a.Begin(x,default,.153f,150);b.Begin(z,offset,.153f,150);
+        for(int pass=0;pass<5 && a.Separate(b);pass++){}
+        a.Finish();b.Finish();
+        Require(b.Shape.At(b.Shape.Length*.5f).Y+offset.Y-a.Shape.At(a.Shape.Length*.5f).Y>=.306f,
+            $"crossing retains contact side at {tick}");
+    }
+    a.Begin(x,default,.153f,150);b.Begin(z,new Vector3(6,1,-6),.153f,150);
+    Require(!a.Separate(b),"separated pair releases");
+    a.Reset();b.Reset();
+    a.Begin(x,default,.153f,150);
+    Require(a.AvoidHead(new Vector3(6,.25f,0),Vector3.UnitY),"tube touches flange");
+    a.Finish();
+    Require(a.Shape.Path.Any(p=>p.Y<-.07f),"flange deflects tube");
+    a.Begin(x,default,.153f,150);
+    Require(!a.AvoidHead(new Vector3(6,2,0),Vector3.UnitY),"distant head rejected");
+    Require(!a.Separate(b),"distant hose rejected");
+    foreach(var (length,radius) in new[]{(150,.153f),(150,.0765f),(25,.0765f)}){
+        a.Reset();b.Reset();
+        var left=new Route();var right=new Route();
+        var rise=MathF.Sqrt(length*length-36);
+        left.Add(default);left.Add(new Vector3(6,rise,0));
+        right.Add(default);right.Add(new Vector3(-6,rise,0));
+        Vector3? last=null;
+        for(int frame=0;frame<32;frame++){
+            var offset=new Vector3(6,0,.03f-.004f*frame);
+            a.Begin(left,default,radius,length);b.Begin(right,offset,radius,length);
+            for(int step=0;step<5 && a.Separate(b);step++){}
+            a.Finish();b.Finish();
+            Require(a.Shape.Length>=length-.003f && b.Shape.Length>=length-.003f,"taut correction retained");
+            var mid=a.Shape.At(a.Shape.Length*.5f);
+            var opposite=offset+b.Shape.At(b.Shape.Length*.5f);
+            Require(Vector3.Distance(mid,opposite)>=radius*2,"taut crossing diameter");
+            if(last.HasValue)Require(Vector3.Distance(last.Value,mid)<.035f,"taut crossing stability");
+            last=mid;
+        }
+    }
+    // The lower line rests on a solid deck and cannot share a downward
+    // correction. Cross at a shallow angle, translating both ends.
+    foreach(var (length,radius) in new[]{(150,.153f),(150,.0765f),(25,.0765f)}){
+        a.Reset();b.Reset();
+        var left=new Route();var right=new Route();
+        float span=MathF.Sqrt((length-.02f)*(length-.02f)-9);
+        left.Add(default);left.Add(new Vector3(span,0,3));
+        right.Add(default);right.Add(new Vector3(span,0,-3));
+        for(int frame=0;frame<24;frame++){
+            var x0=new Vector3(frame*.003f,0,frame*.002f);
+            var x1=new Vector3(-frame*.002f,0,3-frame*.002f);
+            a.Begin(left,x0,radius,length,gravity:-Vector3.UnitY);
+            b.Begin(right,x1,radius,length,gravity:-Vector3.UnitY);
+            for(int step=0;step<5 && a.Separate(b);step++){}
+            float Deck(Vector3 p,Vector3 q)=>Math.Min(p.Y,q.Y)<-.0001f?0:1;
+            if(a.Changed)a.Finish(Deck);else a.Remember(left);
+            if(b.Changed)b.Finish(Deck);else b.Remember(right);
+            Require(a.Shape.Length>0 && b.Shape.Length>0,"supported route retained");
+            var p=a.Shape.Path;var q=b.Shape.Path;
+            for(int i=1;i<p.Count;i++)for(int j=1;j<q.Count;j++)
+                Require(HoseContacts.Gap(p[i-1]+x0,p[i]+x0,q[j-1]+x1,q[j]+x1,out _,out _).Length()>=2*radius,
+                    "supported crossings stay separated");
+        }
+    }
+    Console.WriteLine("Crossing capsules, moving taut spans, deck support, flange and release passed.");
+}
+
+if(args.Contains("--ledge")){
+    var reel=new Hose();
+    reel.Select(150);
+    int casts=0;
+    float FloorRail(Vector3 a,Vector3 b){
+        casts++; float f=1;
+        if(b.Y< -1.3f)f=(-1.3f-a.Y)/(b.Y-a.Y);
+        float lo=0,hi=1;
+        for(int j=0;j<2;j++){
+            float d=b[j]-a[j],low=j==0?5.8f:-4f,high=j==0?6.2f:-.55f;
+            if(Math.Abs(d)<1e-6f){if(a[j]<low||a[j]>high)return f;continue;}
+            float p=(low-a[j])/d,q=(high-a[j])/d;
+            lo=Math.Max(lo,Math.Min(p,q));hi=Math.Min(hi,Math.Max(p,q));
+            if(lo>hi)return f;
+        }
+        return Math.Min(lo,f);
+    }
+
+    var sweeps=new SweepCache();
+    Route.Cast scene=FloorRail;
+    float Cached(Vector3 a,Vector3 b)=>sweeps.Cast(a,b,scene);
+    foreach(int metres in new[]{12,45,120}){
+        var guide=new Route{HeavyHead=true};
+        var cable=new Cable();
+        var eased=new Route{HeavyHead=true};
+        var down=-Vector3.UnitY;
+        var x=Vector3.UnitX;
+        int routes=0,display=0,peak=0;
+        var previous=new List<Vector3>();
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+        for(int frame=0;frame<90;frame++){
+            var tip=x*metres+Vector3.UnitZ*(frame*.025f);
+            casts=0;sweeps.Begin();
+            previous.Clear();previous.AddRange(guide.Path);
+            Require(frame%3!=0 && guide.MoveTail(previous,tip,-x,Cached,150) ||
+                guide.Solve(.6f*x,tip-.23f*x,tip,down,default,.162f,150,(float)reel.Sag(metres),
+                Cached,_=>down*9.81f,bow:down,reel:reel,fall:2),"heavy ledge");
+            routes+=casts;
+            int before=casts;
+            sweeps.Begin();
+            cable.Fit(guide,default,1f/60);
+            cable.Step(1f/120);cable.Step(1f/120);
+            cable.DrawPath(guide,150,Cached);
+            eased.Ease(cable.Shape.Length>0?cable.Shape:guide,1f/60,150,Cached,-down);
+            eased.RelaxDrop(Cached,-x);
+            display+=casts-before;
+            peak=Math.Max(peak,casts);
+            Require(Vector3.Distance(eased.Path[^1],tip)<.001f && eased.Length<=150,"registered heavy end");
+            for(int i=1;i<eased.Path.Count;i++)Require(FloorRail(eased.Path[i-1],eased.Path[i])>=1,"heavy rail clearance");
+        }
+        Require(peak<6500 && routes+display<90*3400,"heavy ledge query budget");
+        Console.WriteLine($"{metres}m links {cable.Count}, casts/frame guide {routes/90}, display {display/90}, peak {peak}, {watch.Elapsed.TotalMilliseconds/90:F3} ms/frame");
+    }
+    return;
+}
+
+{
+    var cache=new SweepCache();
+    int queries=0;
+    float Query(Vector3 a,Vector3 b)=>++queries*.1f;
+    cache.Begin();
+    cache.Cast(default,Vector3.One,Query);
+    cache.Cast(default,Vector3.One,Query);
+    cache.Cast(Vector3.One,default,Query);
+    Require(queries==2,"cache is directional");
+    cache.Begin();
+    cache.Cast(default,Vector3.One,Query);
+    Require(queries==3,"moving bodies invalidate cached sweeps");
+}
+{
+    var heavy=new Hose();
+    heavy.Select(150);
+    Require(Math.Abs(heavy.DropReach(0,0)-149.996)<1e-6,"full Heavy payout");
+    Require(heavy.DropReach(150.002f,149.996f)+.006<150,"moving outlet bend reserve");
+    Require(heavy.DropReach(98,90)>90 && heavy.DropReach(152,140)>139.96,"slack and bounded wrap correction");
+}
 Require(Hose.SeatProgress(240)==0 && Hose.SeatProgress(388)==1, "axial seating interval");
 Require(Hose.LockRotation(362)==0 && Hose.LockRotation(438)==-.26 &&
     Hose.LockRotation(Hose.LockCompleteMs)==-.52 && Hose.LockRotation(1000)==-.52, "clockwise coupling twist and hold");
@@ -15,6 +172,111 @@ foreach(int ms in new[]{0,240,362,395,438,514,900})
     Require(Hose.UnlockRotation(turn,0)==0 && Hose.UnlockRotation(turn,57)>=0 &&
         Hose.UnlockRotation(turn,115)==-turn,"unlock reverses only the applied turn");
 }
+foreach(double duration in new[]{1005d,2975,14195}){
+    var handoff=Hose.HeavyReturn(duration-390,duration);
+    Require(handoff==(1d,1d,0d) && Hose.HeavyReturn(duration,duration)==(1d,1d,1d),"indexed before axial slide");
+    var previous=Hose.HeavyReturn(0,duration);
+    for(int ms=1;ms<=duration;ms++){
+        var pose=Hose.HeavyReturn(ms,duration);
+        Require(pose.travel>=previous.travel && pose.align>=previous.align && pose.fold>=previous.fold &&
+            pose.align-previous.align<.005 && pose.fold-previous.fold<.004,"continuous heavy return");
+        previous=pose;
+    }
+}
+// Rotate the wide rim from flat to vertical while pulling its tail along a deck.
+double clearance=.01;
+for(int deg=0;deg<=90;deg++){
+    double angle=deg*Math.PI/180;
+    double desired=.36-.137*Math.Cos(angle)-.61*Math.Sin(angle)-.054;
+    double travel=clearance-desired;
+    clearance=desired+(desired<0?Hose.SupportLift(travel,1,clearance/travel):0);
+    Require(clearance>=0,"rewind rim above deck");
+}
+var supportedTail=new Route();
+supportedTail.Add(default);supportedTail.Add(Vector3.UnitX);supportedTail.Add(Vector3.UnitX*2);
+supportedTail.LiftTail(Vector3.UnitY*.55f);
+Require(supportedTail.Path[0]==default && supportedTail.Path[^1]==new Vector3(2,.55f,0) &&
+    Math.Abs(supportedTail.Length-supportedTail.Path[1].Length()-Vector3.Distance(supportedTail.Path[1],supportedTail.Path[2]))<.00001f,
+    "supported coupling and hose remain registered");
+{
+    // Both poses clear the thin lip. A transverse sweep between them hits it.
+    var before=new Route{HeavyHead=true};var after=new Route{HeavyHead=true};
+    for(int i=0;i<=60;i++){
+        before.Add(new(i*.1f,0,0));
+        after.Add(new(i*.1f,0,.4f*Math.Min(1,Math.Min(i,60-i)/10f)));
+    }
+    float ThinLip(Vector3 a,Vector3 b){
+        if(a.Z>=.04f || b.Z<.04f)return 1;
+        float hit=(.04f-a.Z)/(b.Z-a.Z);
+        return Math.Abs(Vector3.Lerp(a,b,hit).X-3)<.35f?hit:1;
+    }
+    before.Ease(after,1f/60,150,ThinLip,Vector3.UnitY);
+    Require(before.At(before.Length*.5f).Z<.04f,"fast lateral sweep stops at a finite lip");
+}
+{
+    // Drop the coupling past a deck edge. The upper platform ends at x=5,
+    // the lower deck is 2.4 m below it. Planes include hose clearance.
+    float StepDeck(Vector3 a,Vector3 b){
+        float hit=b.Y< -3.2f ? Math.Clamp((a.Y+3.2f)/(a.Y-b.Y),0,1) : 1;
+        float lo=0,hi=1;
+        for(int i=0;i<2;i++){
+            float bound=i==0?5:-.8f;
+            float d=b[i]-a[i];
+            if(Math.Abs(d)<1e-7f){if(a[i]>bound)return hit;continue;}
+            if(d>0)hi=Math.Min(hi,(bound-a[i])/d);
+            else lo=Math.Max(lo,(bound-a[i])/d);
+        }
+        return hi>=lo?Math.Min(hit,lo):hit;
+    }
+    var reel=new Hose();reel.Select(150);
+    var guide=new Route{HeavyHead=true};
+    var shown=new Route{HeavyHead=true};
+    var previous=new List<Vector3>();
+    var x=Vector3.UnitX;var y=Vector3.UnitY;
+    for(int tick=0;tick<=90;tick++){
+        float t=tick/60f;
+        var tip=x*(7+t)-y*Math.Min(2.85f,4.905f*t*t);
+        previous.Clear();previous.AddRange(guide.Path);
+        Require(tick%3!=0 && guide.MoveTail(previous,tip,-x,StepDeck,150) ||
+            guide.Solve(.6f*x,tip-.23f*x,tip,-y,default,.162f,150,(float)reel.Sag(tip.Length()),
+                StepDeck,_=>-y*9.81f,bow:-y,reel:reel,fall:t*t*.5f),"fall past ledge "+tick);
+        shown.Ease(guide,1f/60,150,StepDeck,y);
+        shown.RelaxDrop(StepDeck,-x);
+        Require(Vector3.Distance(shown.Path[^1],tip)<.001f,"falling tip registration");
+        for(int i=1;i<shown.Path.Count;i++)Require(StepDeck(shown.Path[i-1],shown.Path[i])>=1,"deck penetration "+tick);
+    }
+    Console.WriteLine("Heavy 2.4 m deck drop cleared both levels.");
+}
+var heavyHose=new Hose();
+heavyHose.Select(150);
+heavyHose.Grab();
+Require(!heavyHose.Wear(1,true,true,heavy:true) && heavyHose.Phase==HosePhase.Carrying,
+    "Heavy coupling stays in hand when backpack is requested");
+var cornerRoute=new Route();
+foreach(float pull in new[]{0f,.46f,.92f}){
+    var diagonal=Vector3.Normalize(Vector3.UnitX-Vector3.UnitY);
+    cornerRoute.HeavyCradle(Vector3.UnitZ,diagonal,pull);
+    var tail=new Vector3(.366f*1.5f,-.366f*1.5f,pull+(.24138f-.393f+.13708f)*1.5f);
+    Require(Vector3.Distance(cornerRoute.Path[^1],tail)<.00001f,"Heavy ferrule meets the final rib");
+    Require(cornerRoute.Path[0]==Vector3.Zero && cornerRoute.Path[^2].Z>tail.Z,"Heavy corner inlet and axial return");
+}
+// Optional Blender review poses from the same route and rib fitter as the game.
+if(args.Length==2 && args[0]=="--export-travel"){
+    var bellows=new Bellows();
+    var samples=new Dictionary<int,List<float[]>>();
+    for(int mm=0;mm<=920;mm+=5){
+        cornerRoute.HeavyCradle(Vector3.UnitY,Vector3.Normalize(-Vector3.UnitX-Vector3.UnitZ),mm*.001f);
+        bellows.Fit(cornerRoute,0,true);
+        samples[mm]=bellows.Parts.Select(p=>new[]{p.Center.X,p.Center.Y,p.Center.Z,p.Axis.X,p.Axis.Y,p.Axis.Z}).ToList();
+    }
+    File.WriteAllText(args[1],System.Text.Json.JsonSerializer.Serialize(samples));
+}
+var headTest=new Route{HeavyHead=true};
+foreach(float offset in new[]{.65f,.91f}){
+    headTest.Prefix(new Vector3[]{new(-1,offset,-.35f),new(1,offset,-.35f),Vector3.UnitZ,default},10);
+    Require(headTest.ClearsHead(default,Vector3.UnitZ)==(offset>.82f),"Heavy flange radial clearance");
+}
+Console.WriteLine("Heavy hose backpack restriction, corner-feed alignment and flange clearance passed.");
 var hose = new Hose();
 foreach (int length in new[] { 10, 20, 5, 25, 150 })
 {
@@ -73,13 +335,47 @@ foreach(int metres in new[]{25,150})
     var tip=Vector3.UnitZ*4;
     foreach(var field in new[]{Vector3.Zero,-Vector3.UnitY*9.81f})
     {
-        Require(packRoute.AroundBackpack(Vector3.UnitZ*.4f,tip,Vector3.UnitZ,Vector3.UnitX,.081f,
+        Require(packRoute.AroundBackpack(Vector3.UnitZ*.4f,tip,Vector3.UnitZ,Vector3.UnitX*.62f,.081f,
             (_,_)=>1,.5f,_=>field,-Vector3.UnitY,wearable),"backpack reverse bend");
         var drawn=new Route();
         var movedTip=tip+new Vector3(.06f,.04f,.16f);
         Require(drawn.Follow(packRoute.Path,movedTip,0) && drawn.Path[^1]==movedTip &&
             drawn.Path[0]==Vector3.Zero && packRoute.Path[^1]==tip,"render tracks the backpack independently");
         Require(!packRoute.PassesNear(tip-Vector3.UnitZ*.72f,.41f),"clear the torso");
+    }
+    foreach(int direction in new[]{-1,1}){
+        var state=new Route.Shoulder();
+        var smoothed=new Route();
+        var old=new Route();
+        var up=Vector3.UnitY;
+        float peak=0;int frame=0;
+        Vector3 entry=Vector3.UnitZ*.4f;
+        Vector3 Gravity(Vector3 p)=>-up*9.81f;
+        float Clear(Vector3 a,Vector3 b)=>Math.Min(a.Y,b.Y)<-1.08f?0:1;
+        for(int tick=0;tick<600;tick++){
+            float yaw=direction*(tick<160?MathF.Sin(tick*.12f)*.16f:(tick-160)*.015f);
+            var axis=new Vector3(MathF.Sin(yaw),0,MathF.Cos(yaw));
+            var end=tip+axis*.75f;
+            var lead=end+axis*.30f;
+            bool direct=packRoute.Solve(entry,lead,end,-up,default,.0855f,metres,.62f,Clear,Gravity,bow:-up,reel:wearable)
+                && packRoute.ClearsHead(end,axis) && packRoute.ClearsWearer(end,axis,up);
+            var offset=state.Update(entry-end,axis,up,1f/60,!direct);
+            if(state.Wrapped){
+                bool ok=packRoute.AroundBackpack(entry,end,axis,offset,.0855f,Clear,.62f,Gravity,-up,wearable)
+                       && packRoute.ClearsWearer(end,axis,up);
+                Require(ok,"safe shoulder clearance throughout the turn");
+                if(tick<160)Require(!state.Turning && offset.X<0,"do not swap sides for small turns");
+            }
+            smoothed.Ease(packRoute,1f/60,metres,Clear,up,worn:true);
+            if(!smoothed.ClearsWearer(end,axis,up) || !smoothed.ClearsHead(end,axis))smoothed.Prefix(packRoute.Path,float.MaxValue);
+            if(old.Length>0)for(int j=1;j<=32;j++){
+                float jump=Vector3.Distance(old.At(old.Length*j/32),smoothed.At(smoothed.Length*j/32));
+                if(jump>peak){peak=jump;frame=tick;}
+            }
+            old.Prefix(smoothed.Path,float.MaxValue);
+        }
+        Require(peak<.16f,"no one-frame backpack route switch");
+        Console.WriteLine($"Pack {metres} yaw {direction} peak {peak:F3} frame {frame}");
     }
     Require(wearable.Wear(packRoute.Length,true,true),"wear routed hose");
     wearable.Retract();
@@ -178,7 +474,12 @@ foreach(float size in new[]{.5f,1.5f})
         Require(route.Contacts>0 && route.Length>3 && route.Length<5,"wrap and payout");
         for(int j=1;j<route.Path.Count;j++)Require(Box(route.Path[j-1],route.Path[j])==1,"swept width");
     }
+    route.RememberWrap(true);
     var clearTip=Vector3.UnitX*3;
+    Require(route.TryWrap(lead,clearTip+lead,clearTip,-Vector3.UnitY,radius,5,0,Box,
+        _=>default,default,new Hose(),0),"reuse validated wraps");
+    Require(!route.TryWrap(lead,clearTip+lead,clearTip,-Vector3.UnitY,radius,5,0,(_,_)=>1,
+        _=>default,default,new Hose(),0),"release support when rail moves away");
     Require(route.Solve(lead,clearTip+lead,clearTip,-Vector3.UnitY,default,radius,5,.3f,(_,_)=>1)
         && route.Contacts==0,"removing obstacle releases contacts with stationary hand");
     Require(route.Solve(lead,lead+Vector3.UnitX,Vector3.UnitX,-Vector3.UnitY,default,radius,5,.08f,Box) && route.Contacts==0,"unwrap");
@@ -371,8 +672,8 @@ Console.WriteLine("Zero, uniform, partial, opposed and rotated fields passed.");
     Console.WriteLine($"Catenary payout and slopes passed. Deck clearance {lowest+.35f:F4} m.");
     Require(lowest>=-.35001f && lowest<-.341f,"floor contact along a slack span");
 }
-{
-    var guide=new Route();
+foreach(bool heavy in new[]{false,true}){
+    var guide=new Route{HeavyHead=heavy};
     guide.Prefix(new Vector3[]{default,new(2,0,0),new(2,.5f,0),new(1,.5f,.06f),new(1,-.5f,.06f)},6);
     var chain=new Cable();
     chain.Fit(guide,default,1f/120);
@@ -539,6 +840,54 @@ foreach(int capacity in new[]{25,150}){
     Console.WriteLine("Dropped line payout stayed bounded over 180 frames.");
 }
 {
+    foreach(bool heavy in new[]{false,true}){
+        float width=heavy?.42f:.27f;
+        float half=width/2;
+        float Rail(Vector3 a,Vector3 b){
+            if(Math.Min(a.X,b.X)>=2+half || Math.Max(a.X,b.X)<=2-half || Math.Min(a.Y,b.Y)>=1)return 1;
+            float dx=b.X-a.X;
+            if(Math.Abs(dx)<1e-6f)return 0;
+            float t=Math.Clamp((2-half-a.X)/dx,0,1),u=Math.Clamp((2+half-a.X)/dx,0,1);
+            return Math.Min(Vector3.Lerp(a,b,t).Y,Vector3.Lerp(a,b,u).Y)<1?0:1;
+        }
+        var rail=new Route{HeavyHead=heavy};
+        foreach(var v in new Vector3[]{default,new(.6f,0,0),new(2-half-.003f,0,0),
+            new(2-half-.003f,1.005f,0),new(2+half+.003f,1.005f,0),new(2+half+.003f,0,0),
+            new(3.7f,0,0),new(4,0,0)})rail.Add(v);
+        float paid=rail.Length;
+        var original=rail.Path.ToArray();
+        rail.SpreadBends((a,b)=>0,paid,-Vector3.UnitX);
+        Require(rail.Path.SequenceEqual(original),"retain guide in a confined channel");
+        rail.SpreadBends(Rail,paid,-Vector3.UnitX);
+        float PeakTurn(Route shape){
+            float angle=0;
+            for(float s=.3f;s<shape.Length-.3f;s+=.015f){
+                var p=shape.At(s);
+                var a=Vector3.Normalize(p-shape.At(s-.09f));
+                var b=Vector3.Normalize(shape.At(s+.09f)-p);
+                angle=Math.Max(angle,MathF.Acos(Math.Clamp(Vector3.Dot(a,b),-1,1))*180/MathF.PI);
+            }
+            return angle;
+        }
+        var settledRail=new Route{HeavyHead=heavy};
+        for(int tick=0;tick<25;tick++){
+            settledRail.Ease(rail,1f/60,25,Rail,Vector3.UnitY);
+            settledRail.RelaxDrop(Rail,-Vector3.UnitX);
+        }
+        Console.WriteLine($"Rail heavy={heavy} length={rail.Length:F2} angle={PeakTurn(rail):F1} settled={PeakTurn(settledRail):F1}");
+        foreach(var r in new[]{rail,settledRail}){
+            Require(PeakTurn(r)<(heavy?32:43) && r.Length<=paid+.0001f,"distribute rail turns without extra payout");
+            for(int j=1;j<r.Path.Count;j++)Require(Rail(r.Path[j-1],r.Path[j])>=1,"rail clearance");
+            Require(r.Path[0]==Vector3.Zero && r.Path[^1]==4*Vector3.UnitX,"unchanged hose ends");
+        }
+    }
+    // A kink near the end should leave the upstream bend unchanged.
+    var remote=new Route();
+    for(int i=0;i<60;i++)remote.Add(new Vector3(i*.05f,.3f*MathF.Sin(i*.1f),0));
+    var preserved=remote.Path.Take(40).ToArray();
+    remote.Add(new(3,.8f,0));remote.Add(new(3.12f,.8f,0));remote.Add(new(3.28f,.8f,0));
+    remote.RelaxDrop((_,_)=>1,-Vector3.UnitX);
+    Require(remote.Path.Take(40).SequenceEqual(preserved),"local folding preserves distant supports");
     var folded=new Route();
     for(int i=0;i<=30;i++)folded.Add(new Vector3(i*.025f,0,0));
     for(int i=1;i<=20;i++)folded.Add(new Vector3(.75f,i*.025f,0));
@@ -590,6 +939,56 @@ foreach(int capacity in new[]{25,150}){
             Require(dot>.9815f && float.IsFinite(dot),"bellows rotation limit");
             float separation=Vector3.Distance(a.Center,b.Center)+.0615f*(a.Axis-b.Axis).Length();
             Require(separation<.03981f,"liner overlaps through bend");
+        }
+    }
+    var surface=new Route();
+    foreach(float bore in new[]{.085f,.0195f,.30507f}){
+        bool big=bore>.3f;
+        float reach=big?.55f:bore>.08f?.302f:.37f;
+        curve.Clear();
+        curve.Add(Vector3.Zero);
+        curve.Add(Vector3.UnitX*reach);
+        curve.Add(new Vector3(reach,-2,0));
+        curve.Add(new Vector3(reach,-4,0));
+        curve.Add(new Vector3(reach+(big?.1545f:.093f),-4,0));
+        surface.FlexEnds(curve,Vector3.UnitX,bore,-Vector3.UnitX,big);
+        Require(surface.At(bore+.045f).Y<-.0005f,"bend immediately at outlet "+bore);
+        Require(surface.At(surface.Length-.045f).Y>-3.9995f,"bend immediately at head "+bore);
+        Require(surface.Path.Contains(curve.Path[2]),"preserve supported middle");
+        Require(Math.Abs(Vector3.Distance(surface.Path[^1],curve.Path[^1])-
+            (big?.03312f:.02262f))<.0001f,"start at ferrule");
+        line.Fit(surface,surface.Length*.5f,big,-Vector3.UnitX);
+        Require(line.Parts[^2].Center.Y>-3.9999f,"second rib moves at head");
+        if(big){
+            surface.FlexEnds(curve,Vector3.UnitX,bore,-Vector3.UnitX,true,-Vector3.UnitY);
+            Require(surface.At(.16f).Y<-.01f,"use scalloped side of guide");
+            surface.FlexEnds(curve,Vector3.UnitX,bore,-Vector3.UnitX,true,Vector3.UnitY);
+            Require(Math.Abs(surface.At(.28f).Y)<.0001f,"stay inside closed side of guide");
+        }
+        Require(line.Parts.Any(r=>r.Center.X>bore && r.Center.X<bore+.065f && r.Axis.Y<-.02f),
+            "flexible first visible ribs");
+    }
+    // A settled Heavy head can pivot independently of its contact guide.
+    for(int degrees=0;degrees<=100;degrees+=5){
+        float rad=degrees*MathF.PI/180;
+        curve.Clear();
+        curve.Add(new Vector3(1,1,0));
+        curve.Add(.24f*new Vector3(MathF.Sin(rad),MathF.Cos(rad),0));
+        curve.Add(Vector3.Zero);
+        surface.FlexEnds(curve,-Vector3.UnitY,.30507f,Vector3.UnitY,true);
+        line.Fit(surface,surface.Length,true,Vector3.UnitY);
+        Require(line.VisibleEnd(0)==line.Begin && line.VisibleEnd(line.Parts.Count)==line.End,
+            "progressive bellows cover the entire detail window");
+        for(int j=1;j<=line.Parts.Count;j++)
+            Require(line.VisibleEnd(j)>=line.VisibleEnd(j-1) && line.VisibleEnd(j)<=line.End,
+                "strip handoff advances through extra bend ribs");
+        var endRib=line.Parts[^1];
+        Require(Vector3.Distance(endRib.Center,surface.Path[^1]+Vector3.UnitY*(Bellows.Pitch*.5f))<.002f &&
+            Vector3.Dot(endRib.Axis,-Vector3.UnitY)>.9999f,"Heavy drop collar alignment");
+        for(int j=1;j<line.Parts.Count;j++){
+            var a=line.Parts[j-1];var b=line.Parts[j];
+            Require(Vector3.Distance(a.Center,b.Center)+.123f*(a.Axis-b.Axis).Length()<.03981f,
+                "Heavy drop liner overlap");
         }
     }
     Console.WriteLine("Rest, wake-up and 80 bellows bend alignments passed.");

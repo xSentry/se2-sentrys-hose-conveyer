@@ -13,7 +13,7 @@ var type=Assembly.LoadFrom(Path.Combine(args[0],"SentryHose.dll")).GetType("Sent
 using var plugin=(IDisposable)Activator.CreateInstance(type,new object[]{null});
 var hooks=(System.Collections.IList)type.GetField("hooks",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(plugin);
 Console.WriteLine("Hooks active: "+hooks.Count);
-if(hooks.Count!=24) Environment.ExitCode=1;
+if(hooks.Count!=26) Environment.ExitCode=1;
 var hint=type.GetField("terminalHint",BindingFlags.NonPublic|BindingFlags.Static)?.GetValue(null) as FieldInfo;
 if(hint?.FieldType.Name!="InteractionHintScreenViewModel" || hint.DeclaringType?.Name!="UseTerminalAction")
     throw new MissingFieldException("Cannot override the native inventory prompt");
@@ -34,6 +34,50 @@ object V(double x,double y,double z)=>Activator.CreateInstance(vec,x,y,z);
 var blend=frame.GetMethod("Blend",BindingFlags.Static|BindingFlags.NonPublic);
 var ctor=frame.GetConstructors()[0];
 var packPose=ctor.Invoke(new object[]{V(0,0,0),V(1,0,0),V(0,1,0),V(0,0,1),1.5});
+// Exercise the real Heavy orientation, ferrule registration and axial
+// transition without a live scene. An empty gravity field needs no port.
+{
+    var face=ctor.Invoke(new object[]{V(0,0,0),V(1,0,0),V(0,1,0),V(0,0,1),1.5});
+    frame.GetProperty("Heavy",priv).SetValue(face,true);
+    object Read(string key)=>line.GetType().GetField(key,priv).GetValue(line);
+    void Write(string key,object value)=>line.GetType().GetField(key,priv).SetValue(line,value);
+    var start=frame.GetProperty("Outlet",priv).GetValue(face);
+    double Axis(object point,string axis)=>(double)vec.GetField(axis).GetValue(point);
+    var path=(System.Collections.Generic.List<System.Numerics.Vector3>)Read("returnPath");
+    var route=Read("route");
+    var points=(System.Collections.Generic.List<System.Numerics.Vector3>)route.GetType().GetField("Path",priv).GetValue(route);
+    var rewind=type.GetMethod("ReturnHeavy",priv);
+    var tail=frame.GetMethod("Point",priv);
+    Write("start",start);
+    foreach(double span in new[]{.7,1.6,8,145}){
+        path.Clear();path.Add(default);path.Add(new(0,0,(float)span));
+        Write("returnLength",(float)span);
+        Write("indexing",false);
+        var released=ctor.Invoke(new object[]{V(Axis(start,"X"),Axis(start,"Y"),Axis(start,"Z")+span+.20562),
+            V(1,0,0),V(0,0,-1),V(0,1,0),1.5});
+        Write("nozzle",released);
+        double duration=Math.Clamp(640+span*180,810,14000)+195+350;
+        Write("motionDuration",duration);
+        object last=null;
+        for(double ms=Math.Max(0,duration-1450);ms<=duration;ms+=5){
+            rewind.Invoke(plugin,new object[]{null,face,released,ms,.005d});
+            var pose=Read("nozzle");
+            var point=tail.Invoke(pose,new object[]{0d,.13708,0d});
+            var origin=frame.GetProperty("Origin").GetValue(pose);
+            int i=0;
+            foreach(string axis in new[]{"X","Y","Z"}){
+                if(Math.Abs(Axis(point,axis)-Axis(start,axis)-points[^1][i++])>.0001)
+                    throw new InvalidOperationException("Detached Heavy ferrule");
+                if(last!=null && Math.Abs(Axis(origin,axis)-Axis(last,axis))>.055)
+                    throw new InvalidOperationException("Heavy return jumped at "+ms);
+                if(ms==duration && Math.Abs(Axis(origin,axis)-Axis(frame.GetProperty("Cradle",priv).GetValue(face),axis))>.00001)
+                    throw new InvalidOperationException("Heavy coupling missed its cradle");
+            }
+            last=origin;
+        }
+    }
+    Console.WriteLine("Heavy return continuity and ferrule registration verified on four payouts.");
+}
 var seatPack=type.GetMethod("BackpackSeat",BindingFlags.Static|BindingFlags.NonPublic);
 foreach(var (ms,offset,angle) in new[]{(240d,.125,.52),(438d,0d,.26),(514d,0d,0d),(900d,0d,0d)})
 {
@@ -93,13 +137,18 @@ foreach(string path in Directory.GetFiles(Path.Combine(args[0],"Mods","Sentry Ho
     dynamic data=reader.GetMethod("ReadModelData").Invoke(model,null);
     Console.WriteLine($"{Path.GetFileName(path)} {data.BoundingBox}");
     if(data.LODs.Length!=4) throw new InvalidDataException(path);
-    double width=Path.GetFileName(path).StartsWith("Hose150") ? 1.5 : .5;
+    bool heavy=Path.GetFileName(path).StartsWith("HoseHeavy");
+    double width=Path.GetFileName(path).StartsWith("Hose50") ? .5 : 1.5;
+    // SDK ModelLimitsChecker, nominal dimensions, zero bias, no fracture allowance.
+    int[] limits=width<1 ? [12000,2000,400,32] : [15000,3250,1050,32];
     for(int i=0;i<4;i++){
         using var lod=(IDisposable)reader.GetMethod("ReadLOD").Invoke(model,new object[]{i});
         dynamic mesh=lod.GetType().GetMethod("ReadMeshData").Invoke(lod,null);
         dynamic vertices=lod.GetType().GetMethod("ReadVertexData").Invoke(lod,null);
         Array positions=vertices.Vertices;
         int[] indices=vertices.TriangleIndices;
+        if(indices.Length%3!=0 || indices.Length/3>limits[i])
+            throw new InvalidDataException($"{path} LOD{i} exceeds {limits[i]} triangles");
         double minX=99,minY=99,minZ=99,maxX=-99,maxY=-99,maxZ=-99;
         foreach(dynamic q in positions){minX=Math.Min(minX,q.X);minY=Math.Min(minY,q.Y);minZ=Math.Min(minZ,q.Z);maxX=Math.Max(maxX,q.X);maxY=Math.Max(maxY,q.Y);maxZ=Math.Max(maxZ,q.Z);}
         Console.WriteLine($"LOD{i} triangles={indices.Length/3} {minX:F3} {maxX:F3} {minY:F3} {maxY:F3} {minZ:F3} {maxZ:F3}");
@@ -118,7 +167,12 @@ foreach(string path in Directory.GetFiles(Path.Combine(args[0],"Mods","Sentry Ho
                 for(int j=0;j<part.IndicesCount;j++)
                 {
                     dynamic v=positions.GetValue(indices[offset+j]);
-                    if(id=="Stowed_SentryFinish"){nozzleMin=Math.Min(nozzleMin,width<1?v.Z:v.Y);nozzleMax=Math.Max(nozzleMax,width<1?v.Z:v.Y);}
+                    if(id=="Stowed_SentryFinish"){nozzleMin=Math.Min(nozzleMin,width<1||heavy?v.Z:v.Y);nozzleMax=Math.Max(nozzleMax,width<1||heavy?v.Z:v.Y);}
+                    else if(heavy){
+                        double x=v.X-.125,y=v.Y-.125;
+                        double radius=Math.Sqrt(x*x+y*y);
+                        ribMin=Math.Min(ribMin,-radius);ribMax=Math.Max(ribMax,radius);
+                    }
                     else {ribMin=Math.Min(ribMin,v.X);ribMax=Math.Max(ribMax,v.X);}
                 }
             }
@@ -152,8 +206,8 @@ foreach(string path in Directory.GetFiles(Path.Combine(args[0],"Mods","Sentry Ho
                     dynamic v=positions.GetValue(indices[offset+j]);
                     x+=v.X;y+=v.Y;
                 }
-                if(Math.Abs((.125-x/part.IndicesCount)/width-.396)>.004 ||
-                   Math.Abs((y/part.IndicesCount-.125)/width+.131)>.004)throw new InvalidDataException("Gauge alignment");
+                if(Math.Abs((.125-x/part.IndicesCount)/width-(heavy?.085:.396))>.004 ||
+                   Math.Abs((y/part.IndicesCount-.125)/width+(heavy?-.468:.131))>.004)throw new InvalidDataException("Gauge alignment");
             }
             offset+=part.IndicesCount;
         }
@@ -166,7 +220,10 @@ foreach(string path in Directory.GetFiles(Path.Combine(args[0],"Mods","Sentry Ho
             if(!surfaces.IsSupersetOf(required))throw new InvalidDataException("Missing native hover sections");
             Console.WriteLine($"Verified {required.Length} native conveyor hover sections");
             Console.WriteLine($"Coupling length {nozzleMax-nozzleMin:F4} m, hose OD {ribMax-ribMin:F4} m");
-            if(Math.Abs(nozzleMax-nozzleMin-.44712)>.001 || Math.Abs(ribMax-ribMin-.153)>.001)
+            // The heavy grip screws extend past its ferrule. Check the
+            // axial extent of the rigid parts, excluding the parked ribs.
+            double rigidLength=1.5*(heavy ? .150+.143 : .155+.122);
+            if(Math.Abs(nozzleMax-nozzleMin-rigidLength)>.001 || Math.Abs(ribMax-ribMin-(heavy?.306:.153))>.001)
                 throw new InvalidDataException("Incorrect full-size coupling or hose");
         }
         if(i==0 && !ids.Contains("AtlasDecal_Trims01")) throw new InvalidDataException("Missing casing trim");
