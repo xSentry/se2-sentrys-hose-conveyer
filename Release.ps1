@@ -12,6 +12,11 @@ try {
     if(!$UseInstalled){
         dotnet build Plugin -c Release "-p:GameDir=$GameDir" "-p:OutputPath=$install"
         if($LASTEXITCODE){throw 'Build failed'}
+        $legacy=Join-Path $install 'Mods\Sentry Hose\Content\HoseHeavyGroup.def'
+        if((Test-Path -LiteralPath $legacy) -and
+            (Get-Content -LiteralPath $legacy -Raw | ConvertFrom-Json).'$Value'.Guid -eq 'fd88450b-54b6-5a42-a2c3-599651b5c9f3'){
+            Remove-Item -LiteralPath $legacy
+        }
     }
     $binary=Join-Path $install 'SentryHose.dll'
     $version=[Diagnostics.FileVersionInfo]::GetVersionInfo($binary).ProductVersion.Split('+')[0]
@@ -22,6 +27,8 @@ try {
     if($LASTEXITCODE){throw 'Content check failed'}
     dotnet run --project Tests -c Release
     if($LASTEXITCODE){throw 'Core tests failed'}
+    dotnet run --project Tests -c Release --no-build -- --ledge
+    if($LASTEXITCODE){throw 'Heavy ledge checks failed'}
     dotnet run --project RetailChecks -c Release -- $install $GameDir
     if($LASTEXITCODE){throw 'Retail API check failed'}
     $stage=New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString()))
