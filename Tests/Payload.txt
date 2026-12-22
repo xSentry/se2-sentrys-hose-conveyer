@@ -76,6 +76,7 @@ Scripts/Simulation/State.cs
 Scripts/Simulation/SuitSupply.cs
 Scripts/Simulation/SweepCache.cs
 Scripts/Simulation/Tube.cs
+Scripts/Simulation/WeldSupply.cs
 Scripts/Simulation/WorldNotifications.cs
 Sentry's Hose Conveyer.vrgproj
 thumb.jpg

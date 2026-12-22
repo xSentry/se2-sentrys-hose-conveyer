@@ -26,6 +26,8 @@ public sealed partial class HoseSystem
 
     private void StopSupply(Session? world)
     {
+        StopWelding();
+        weldFailed=false;
         if(world!=null)
             foreach(var sink in suitSinks)
                 if(world.Scene.IsEntityAlive(sink.Node.Entity))
@@ -75,11 +77,13 @@ public sealed partial class HoseSystem
                wearer.TryGet<CharacterLifeComponent>()?.IsAlive!=true ||
                wearer.TryGet<SeatableComponent>()?.CurrentSeat!=null ||
                wearer.TryGet<StatCollectionComponent>() is not {} stats ||
-               Port.From(reel) is not {Reel:true,Powered:true,Free:true})
+               Port.From(reel) is not {Reel:true,Powered:true,Free:true} port)
             {
                 StopSupply(world);
                 return;
             }
+
+            UpdateWelding(wearer,port);
 
             // Same definitions, adaptive flow, priority and 60 Hz units as
             // CharacterChargeStatFromSeatResourceComponent. Pay only for

@@ -11,7 +11,8 @@ namespace SentryHose;
 
 public sealed partial class HoseSystem
 {
-    private sealed record Settings(string Grab="F",string Retract="K",bool AutoRetract=true,string Backpack="J");
+    private sealed record Settings(string Grab="F",string Retract="K",bool AutoRetract=true,string Backpack="J",
+        bool PreferRaw=false);
     private Settings config=new();
     private DigitalInput useKey=KeyboardInputs.F, retractKey=KeyboardInputs.K, backpackKey=KeyboardInputs.J;
     private bool backpackDown;

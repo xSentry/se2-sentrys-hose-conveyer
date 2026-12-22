@@ -4,7 +4,7 @@ This is the standalone script edition for Windows single-player, tested on retai
 
 ## Install from Steam Workshop
 
-[Subscribe on Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3860932818), then follow steps 2–4 below. Skip local registration for Workshop installs. [Review the scripts](mods/Sentry%27s%20Hose%20Conveyer/Scripts) before enabling script loading.
+[Subscribe on Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3860932818), then follow steps 2â€“4 below. Skip local registration for Workshop installs. [Review the scripts](mods/Sentry%27s%20Hose%20Conveyer/Scripts) before enabling script loading.
 
 ## Play locally
 
@@ -24,6 +24,12 @@ Use the yellow switch or **Ctrl+K** to rewind. Hold **Ctrl** while aiming at a r
 With the hose connected, open inventory on the reel or receiving connector. The right pane selects the other grid. Use the arrows beside the grid name to switch back. SE2 still applies conveyor connectivity and item filters. Disconnecting the last hose removes the remote grid from the selector unless the ships are also docked.
 
 Press **J** while carrying a standard hose to clip it to your backpack. Press **J** again to take it back. The powered grid can supply electricity, oxygen and hydrogen. Use the inventory shortcut or **Ctrl+I** for the reel inventory. Backpack connections end when you sit down, lose power or reload.
+
+### Welding through the hose
+
+Clip the hose on with **J** and hold the welder on a block in survival. The hose checks the powered reel's conveyor network when the welder runs short. It pulls finished parts in small batches and queues missing parts on reachable production blocks, counting existing stock and unreserved jobs. SE2 handles upstream requests such as smelting. Keep the machines powered and connected, provide raw materials and leave space in your backpack. Keep welding to collect finished parts. Unclipping stops deliveries and new requests. Jobs already accepted stay in the machine queues.
+
+If you have the ingredients in your suit, the backpack can still craft directly. For backpack recipes without an available grid producer, the hose supplies ingredients one craft at a time. To prefer this for all backpack recipes, set `PreferRaw=true` in `Scripts/Simulation/Controls.cs` and reload the scripts. Components that require an assembler still use the grid.
 
 Control defaults live in `mods/Sentry's Hose Conveyer/Scripts/Simulation/Controls.cs`. The plugin's adjacent JSON file is no longer read. The backpack pose uses the character transform and eye height. Native panel labels, hotkeys and animated poses should be checked in play before publishing. Avoid ordinary mechanical docking with a reel. The old plugin's global docking veto and legacy 0.5.25 toolbar redirect are absent.
 

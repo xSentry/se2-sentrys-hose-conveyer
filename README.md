@@ -1,12 +1,12 @@
-# Sentry’s Hose Conveyer
+# Sentry's Hose Conveyer
 
-![Sentry’s Hose Conveyer](workshop/media/01-launch-banner.jpg)
+![Sentry's Hose Conveyer](workshop/media/01-launch-banner.jpg)
 
 Connect two parked grids or run a supply line to your suit. Compact reaches 25 m. Industrial and Heavy reach 150 m. Heavy fits the large docking ring, while the two standard couplings fit a 0.5 m hatch or your backpack.
 
 **Space Engineers 2 · Windows single-player · 4.1.1.97**
 
-[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860932818) � [Review the scripts](mods/Sentry%27s%20Hose%20Conveyer/Scripts)
+[Subscribe on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3860932818) · [Review the scripts](mods/Sentry%27s%20Hose%20Conveyer/Scripts)
 
 Add `-loadScripts` in Steam Launch Options and restart SE2. This allows all enabled mods to run scripts. Review them first. Remove the old Sentry Hose plugin launch entry and keep one copy of the mod active. Back up existing saves first.
 
