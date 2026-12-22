@@ -1,0 +1,16 @@
+2026-12-22 03:27:51.222 - Main Thread ->  Running application with arguments: -loadScripts -start:HoseReloadQA20261222031436 -nosplash -forceDisableCrashReporting
+2026-12-22 03:28:15.932 - Main Thread ->  [Sentry Hose] Restored LoadingCompletedMessage
+2026-12-22 03:28:15.932 - Main Thread ->  [Sentry Hose] Restored ReloadingCompletedMessage
+2026-12-22 03:28:31.600 - Main Thread ->  [Sentry Hose] Client ready
+2026-12-22 03:28:31.664 - In-Process Server Thread ->  [Sentry Hose] Simulation ready
+2026-12-22 03:28:31.666 - In-Process Server Thread ->  [Sentry Hose] Panel bound ConnectorBlockDetailModelServer
+2026-12-22 03:28:31.667 - In-Process Server Thread ->  [Sentry Hose] Panel bound MechanicalBlockAlignmentDetailModelServer
+2026-12-22 03:28:31.668 - In-Process Server Thread ->  [Sentry Hose] Loaded 14 hose settings
+2026-12-22 03:28:31.680 - In-Process Server Thread ->  [Sentry Hose] Panel bound ConnectorBlockDetailModelServer
+2026-12-22 03:28:31.680 - In-Process Server Thread ->  [Sentry Hose] Panel bound MechanicalBlockAlignmentDetailModelServer
+2026-12-22 03:28:31.681 - In-Process Server Thread ->  [Sentry Hose] Panel bound ConnectorBlockDetailModelServer
+2026-12-22 03:28:31.681 - In-Process Server Thread ->  [Sentry Hose] Panel bound MechanicalBlockAlignmentDetailModelServer
+2026-12-22 03:28:31.687 - In-Process Server Thread ->  [Sentry Hose] Configured 3 reel definitions
+2026-12-22 03:28:34.354 - In-Process Server Thread ->  [Sentry Hose] Hose connected  •  150 m
+2026-12-22 03:28:34.355 - In-Process Server Thread ->  [Sentry Hose] Hose connected  •  25 m
+2026-12-22 03:28:35.476 - Main Thread ->  LOADING_TIME_FULL|Main|45642.5874

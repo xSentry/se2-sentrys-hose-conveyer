@@ -4,7 +4,7 @@ import numpy as np
 from pathlib import Path
 
 def build():
-    dest=Path(__file__).resolve().parents[1]/'Workshop/Assets'
+    dest=Path(__file__).resolve().parents[1]/"mods/Sentry's Hose Conveyer/Assets"
     rng=np.random.default_rng(413)
     for left,top,w in [(2112,1024,288),(3200,1536,256),(3968,1024,128)]:
         y,x=np.mgrid[:512,:w].astype('f')

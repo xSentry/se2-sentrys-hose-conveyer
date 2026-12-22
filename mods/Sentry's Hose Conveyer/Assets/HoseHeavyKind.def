@@ -1,0 +1,20 @@
+{
+  "$Bundles": {
+    "Game2": "4.1.1.97",
+    "System.Runtime": "1.0.0.0",
+    "VRage": "4.1.1.97"
+  },
+  "$Type": "Game2:Keen.Game2.Simulation.StreamedUI.Categories.BlockKindDefinitionObjectBuilder",
+  "$Value": {
+    "Guid": "901c2aba-d60a-57ef-a171-1195383930e8",
+    "Name": "Heavy Hose Reel",
+    "Description": "150 m heavy hose for large docking connectors only. F to grab, attach or drop. F on the yellow switch to rewind. Cannot connect to a backpack.",
+    "OrderingPriority": 2,
+    "BlockGroups": [
+      {
+        "Key": "825a1cf4-b4e0-57f6-af1a-410eb01ee2bc",
+        "Value": "e8f288d4-a676-5701-b5ab-967fda47318f"
+      }
+    ]
+  }
+}

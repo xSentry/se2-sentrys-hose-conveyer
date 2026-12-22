@@ -1,0 +1,3 @@
+2026-12-22 03:27:19.403 - Main Thread ->  [Sentry Hose] QA title=Heavy Hose Connector 1.5 m
+2026-12-22 03:27:20.381 - Main Thread ->  [Sentry Hose] QA title=Heavy Hose Reel 1.5 m
+2026-12-22 03:27:21.382 - Main Thread ->  [Sentry Hose] QA title=Heavy Hose Reel 1.5 m

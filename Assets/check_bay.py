@@ -4,7 +4,7 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-assets=Path(__file__).resolve().parents[1]/'Workshop/Assets'
+assets=Path(__file__).resolve().parents[1]/"mods/Sentry's Hose Conveyer/Assets"
 for kind in ('LOD','Damage'):
     for lod in range(3):  # The distant replacement is a closed box.
         path=assets/f'HoseHeavy_{kind}{lod}.fbx'

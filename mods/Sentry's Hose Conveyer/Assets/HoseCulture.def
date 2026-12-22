@@ -1,0 +1,20 @@
+{
+  "$Bundles": {
+    "System.Runtime": "1.0.0.0",
+    "VRage": "4.0.0.505"
+  },
+  "$Type": "VRage:Keen.VRage.Library.Localization.CultureInfoAssetDefinitionObjectBuilder",
+  "$Value": {
+    "Guid": "93234af5-8886-5dea-a661-8233c2ec5924",
+    "CultureId": "f59b9226-51d4-4fe7-9479-dfd24c60a387",
+    "Resources": [
+      {
+        "Key": "e28643fc-468e-5ad3-8cc6-3d3929d247c5",
+        "Value": {
+          "ContentId": "SentryHose",
+          "Asset": "{G}a3bee242-1dea-587d-9a74-fe0395b8b823"
+        }
+      }
+    ]
+  }
+}

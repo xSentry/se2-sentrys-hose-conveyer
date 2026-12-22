@@ -1,0 +1,4 @@
+2026-12-22 03:11:58.201 - Main Thread ->  Running application with arguments: -start:HoseVisualQA1221 -nosplash -forceDisableCrashReporting
+2026-12-22 03:12:31.894 - Main Thread ->  Loading save HoseVisualQA1221 - version: 4.1.1.97
+2026-12-22 03:13:00.539 - Main Thread ->  Warning: LOCALIZATION WARNING: Could not find key Sentry's Hose Conveyer needs -loadScripts. Add it in Steam Launch Options and restart, or remove the mod. in the culture set en-US. Evaluating to string id.
+2026-12-22 03:13:02.429 - Main Thread ->  LOADING_TIME_FULL|Main|65533.1015

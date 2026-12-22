@@ -4,7 +4,7 @@ from pathlib import Path
 from math import sin,cos,tau
 from mathutils import Vector
 root=Path(__file__).resolve().parent
-assets=root.parent/'Workshop/Assets'
+assets=root.parent/"mods/Sentry's Hose Conveyer/Assets"
 P,Y,D,R,C,E='PaintedMetalColorable PaintedMetalYellow PaintedMetalDarker Rubber Chrome EmissiveGreen'.split()
 cx=-.084
 def mesh(name,verts,faces,mat,bevel=0,axis=None):

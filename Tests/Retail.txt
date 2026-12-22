@@ -1,0 +1,18 @@
+2026-12-22 03:14:14.887 - In-Process Server Thread ->  [Sentry Hose] Configured 3 reel definitions
+2026-12-22 03:14:22.501 - Main Thread ->  [Sentry Hose] QA ready 25 heavy=False refusal=
+2026-12-22 03:14:22.581 - Main Thread ->  [Sentry Hose] QA pair 25 connected=True
+2026-12-22 03:14:22.581 - Main Thread ->  [Sentry Hose] QA ready 150 heavy=True refusal=
+2026-12-22 03:14:22.625 - Main Thread ->  [Sentry Hose] QA pair 150 connected=True
+2026-12-22 03:14:22.628 - In-Process Server Thread ->  [Sentry Hose] Hose connected  •  25 m
+2026-12-22 03:14:22.628 - In-Process Server Thread ->  [Sentry Hose] Hose connected  •  150 m
+2026-12-22 03:14:28.723 - In-Process Server Thread ->  [Sentry Hose] QA 25 frame=600 reach=True/True counts=0/0
+2026-12-22 03:14:28.739 - In-Process Server Thread ->  [Sentry Hose] QA 25 frame=601 reach=True/True counts=1/0
+2026-12-22 03:14:28.757 - In-Process Server Thread ->  [Sentry Hose] QA 25 frame=602 reach=True/True counts=0/1
+2026-12-22 03:14:28.773 - In-Process Server Thread ->  [Sentry Hose] QA 25 frame=603 reach=True/True counts=1/0
+2026-12-22 03:14:28.787 - In-Process Server Thread ->  [Sentry Hose] QA 25 frame=604 reach=True/True counts=0/0
+2026-12-22 03:14:28.821 - In-Process Server Thread ->  [Sentry Hose] QA 150 frame=606 reach=True/True counts=0/0
+2026-12-22 03:14:28.838 - In-Process Server Thread ->  [Sentry Hose] QA 150 frame=607 reach=True/True counts=1/0
+2026-12-22 03:14:28.856 - In-Process Server Thread ->  [Sentry Hose] QA 150 frame=608 reach=True/True counts=0/1
+2026-12-22 03:14:28.872 - In-Process Server Thread ->  [Sentry Hose] QA 150 frame=609 reach=True/True counts=1/0
+2026-12-22 03:14:28.888 - In-Process Server Thread ->  [Sentry Hose] QA 150 frame=610 reach=True/True counts=0/0
+2026-12-22 03:14:37.880 - Main Thread ->  [Saving] Finished save HoseReloadQA20261222031436: Success

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GameDir Condition="'$(GameDir)'==''">D:\SteamLibrary\steamapps\common\SpaceEngineers2\Game2</GameDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(GameDir)\Steamworks.NET.dll" />
+    <None Include="$(GameDir)\steam_api64.dll" Link="steam_api64.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Tests/Payload.txt" Link="Payload.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

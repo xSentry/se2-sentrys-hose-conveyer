@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<TargetFramework>net9.0-windows</TargetFramework>
+<UseWPF>true</UseWPF>
+<OutputType>Exe</OutputType>
+<ImplicitUsings>enable</ImplicitUsings>
+</PropertyGroup>
+<ItemGroup>
+<Reference Include="$(GameDir)\VRage.Core.dll;$(GameDir)\VRage.Core.Game.dll;$(GameDir)\VRage.Library.dll;$(GameDir)\VRage.DCS.dll;$(GameDir)\VRage.Physics.dll;$(GameDir)\VRage.Multiplayer.dll;$(GameDir)\VRage.Scripting.dll;$(GameDir)\VRage.CodeAnalysis.dll;$(GameDir)\Game2.Simulation.dll;$(GameDir)\Game2.Client.dll;$(GameDir)\Microsoft.CodeAnalysis.dll;$(GameDir)\Microsoft.CodeAnalysis.CSharp.dll" Private="false"/>
+</ItemGroup>
+</Project>

@@ -1,0 +1,23 @@
+2026-12-22 03:15:43.866 - In-Process Server Thread ->  [Sentry Hose] Configured 3 reel definitions
+2026-12-22 03:15:52.956 - Main Thread ->  [Sentry Hose] QA ready 150 heavy=True refusal=
+2026-12-22 03:15:52.986 - Main Thread ->  [Sentry Hose] QA pair 150 connected=True
+2026-12-22 03:15:52.986 - Main Thread ->  [Sentry Hose] QA ready 150 heavy=False refusal=
+2026-12-22 03:15:52.987 - Main Thread ->  [Sentry Hose] QA pair 150 connected=True
+2026-12-22 03:15:52.989 - In-Process Server Thread ->  [Sentry Hose] Hose connected  •  150 m
+2026-12-22 03:15:52.989 - In-Process Server Thread ->  [Sentry Hose] Hose connected  •  150 m
+2026-12-22 03:15:58.959 - In-Process Server Thread ->  [Sentry Hose] QA 150 frame=600 reach=True/True counts=0/0
+2026-12-22 03:15:58.976 - In-Process Server Thread ->  [Sentry Hose] QA 150 frame=601 reach=True/True counts=1/0
+2026-12-22 03:15:58.991 - In-Process Server Thread ->  [Sentry Hose] QA 150 frame=602 reach=True/True counts=0/1
+2026-12-22 03:15:59.008 - In-Process Server Thread ->  [Sentry Hose] QA 150 frame=603 reach=True/True counts=1/0
+2026-12-22 03:15:59.022 - In-Process Server Thread ->  [Sentry Hose] QA 150 frame=604 reach=True/True counts=0/0
+2026-12-22 03:15:59.057 - In-Process Server Thread ->  [Sentry Hose] QA 150 frame=606 reach=True/True counts=0/0
+2026-12-22 03:15:59.071 - In-Process Server Thread ->  [Sentry Hose] QA 150 frame=607 reach=True/True counts=1/0
+2026-12-22 03:15:59.092 - In-Process Server Thread ->  [Sentry Hose] QA 150 frame=608 reach=True/True counts=0/1
+2026-12-22 03:15:59.107 - In-Process Server Thread ->  [Sentry Hose] QA 150 frame=609 reach=True/True counts=1/0
+2026-12-22 03:15:59.124 - In-Process Server Thread ->  [Sentry Hose] QA 150 frame=610 reach=True/True counts=0/0
+2026-12-22 03:16:01.126 - Main Thread ->  [Sentry Hose] QA rewind
+2026-12-22 03:16:10.967 - Main Thread ->  [Sentry Hose] QA stowed 2 body=True
+2026-12-22 03:16:10.972 - Main Thread ->  [Sentry Hose] Backpack connected | J to unclip
+2026-12-22 03:16:11.652 - In-Process Server Thread ->  [Sentry Hose] Backpack supply connected with 3 native resources
+2026-12-22 03:16:35.968 - Main Thread ->  [Sentry Hose] QA worn True sinks=3
+2026-12-22 03:16:44.465 - Main Thread ->  [Sentry Hose] Hose in hand

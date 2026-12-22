@@ -2,9 +2,10 @@
 *.ps1 text eol=crlf
 
 # Preserve exact bytes for SDK hashes and packaged assets.
-Workshop/Assets/** -text !eol
-Workshop/Assets.meta -text !eol
-Workshop/Content/** -text !eol
+"mods/Sentry's Hose Conveyer/Assets/**" -text !eol
+"mods/Sentry's Hose Conveyer/Assets.meta" -text !eol
+"mods/Sentry's Hose Conveyer/Content/**" -text !eol
+"mods/Sentry's Hose Conveyer/Scripts/**" -text !eol
 *.vrgproj -text !eol
 *.png binary !eol
 *.fbx binary !eol
@@ -12,4 +13,6 @@ Workshop/Content/** -text !eol
 *.vrm binary !eol
 *.blend filter=lfs diff=lfs merge=lfs -text !eol
 *.dds filter=lfs diff=lfs merge=lfs -text !eol
-Workshop/Assets/SentryFinish_*.png filter=lfs diff=lfs merge=lfs -text !eol
+"mods/Sentry's Hose Conveyer/Assets/SentryFinish_*.png" filter=lfs diff=lfs merge=lfs -text !eol
+*.jpg binary !eol
+mods/** whitespace=cr-at-eol

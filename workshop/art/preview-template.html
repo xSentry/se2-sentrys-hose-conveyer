@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Sentry’s Hose Conveyer | Workshop Preview</title>
+  <style>
+    :root {
+      --background: #111820;
+      --panel: #19242f;
+      --line: #394b5b;
+      --text: #f4f1e7;
+      --muted: #becbd6;
+      --accent: #ffca62;
+      font: 100%/1.6 system-ui, sans-serif;
+      color: var(--text);
+      background: var(--background);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    img { display: block; width: 100%; height: auto; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    :where(a, button):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    h1, h2, h3 { margin: 0; line-height: 1.15; }
+    h1 { font-size: clamp(2.15rem, 5vw, 4rem); letter-spacing: -.05em; }
+    h2 { font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.022em; }
+    h3 { font-size: 1.15rem; }
+    p { margin: .75rem 0 0; }
+
+    .frame { width: min(72rem, calc(100% - 2rem)); margin-inline: auto; }
+    .masthead { padding-block: clamp(1.75rem, 6vw, 3.5rem) 1.4rem; }
+    .context { margin: 0 0 .6rem; color: var(--muted); font-size: .875rem; }
+    .skip-link { position: absolute; top: .75rem; left: 1rem; padding: .5rem; background: var(--panel); }
+    .skip-link:not(:focus) { clip-path: inset(50%); }
+
+    .gallery { display: grid; align-items: start; gap: .9rem; }
+    .feature { margin: 0; min-width: 0; background: var(--panel); border: 1px solid var(--line); }
+    .feature img { background: var(--background); }
+    .feature figcaption { padding: .55rem .85rem; color: var(--muted); font-size: .88rem; }
+    .gallery-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr));
+      gap: .55rem;
+    }
+    .gallery-options[hidden] { display: none; }
+    .gallery button {
+      min-height: 44px;
+      min-width: 0;
+      padding: .22rem .22rem .35rem;
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .gallery button span { display: block; padding: .3rem .25rem 0; font-size: .8rem; line-height: 1.25; }
+    .gallery button:hover { color: var(--text); border-color: var(--muted); }
+    .gallery button[aria-pressed="true"] { color: var(--text); border-color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
+
+    nav { margin-block: 1.5rem 1.75rem; border-block: 1px solid var(--line); }
+    nav ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; padding: 0; margin: 0; list-style: none; }
+    nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-size: .9rem; }
+    article { max-width: 48rem; padding-bottom: 4rem; }
+    article p { color: var(--muted); }
+    article strong { color: var(--text); }
+    article > section + section { margin-top: 2rem; padding-top: 1.75rem; border-top: 1px solid var(--line); }
+    article img { margin-top: .8rem; border: 1px solid var(--line); }
+    .tier, .radius { margin: 1.5rem 0 0; }
+    .details { font-size: .92rem; }
+    .radius figcaption { margin-top: .55rem; font-size: .88rem; color: var(--muted); }
+
+    @media (min-width: 54rem) {
+      .gallery { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 1rem; }
+      .gallery-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#description">Skip to description</a>
+  <header class="frame masthead">
+    <p class="context">Space Engineers 2 · Local Workshop preview</p>
+    <h1>Sentry’s Hose Conveyer</h1>
+  </header>
+  <main class="frame">
+    <section class="gallery" aria-label="Workshop gallery">
+      <figure class="feature" id="gallery-feature">
+        <img id="gallery-image" src="media/01-launch-banner.jpg" width="1600" height="900"
+             fetchpriority="high" alt="Heavy hose reel on the launch banner">
+        <figcaption id="gallery-caption" aria-live="polite">Launch banner</figcaption>
+      </figure>
+      <div class="gallery-options" role="group" aria-label="Choose a gallery image" hidden>
+@GALLERY@
+      </div>
+    </section>
+
+    <nav aria-label="Description sections">
+      <ul>
+        <li><a href="#description">Description</a></li>
+        <li><a href="#lore">Lore</a></li>
+        <li><a href="#catalog">Catalog</a></li>
+        <li><a href="#using">Using the mod</a></li>
+        <li><a href="#credits">Credits</a></li>
+      </ul>
+    </nav>
+
+    <article aria-labelledby="description">
+@ARTICLE@
+    </article>
+  </main>
+  <script>
+    const image = document.querySelector('#gallery-image');
+    const caption = document.querySelector('#gallery-caption');
+    const options = document.querySelector('.gallery-options');
+    let active = options.querySelector('[aria-pressed="true"]');
+
+    for (const choice of options.querySelectorAll('button')) {
+      choice.addEventListener('click', () => {
+        if (choice === active) return;
+        active.setAttribute('aria-pressed', 'false');
+        choice.setAttribute('aria-pressed', 'true');
+        image.src = choice.querySelector('img').src;
+        image.alt = choice.dataset.alt;
+        caption.textContent = choice.querySelector('span').textContent;
+        active = choice;
+      });
+    }
+    options.hidden = false;
+  </script>
+</body>
+</html>

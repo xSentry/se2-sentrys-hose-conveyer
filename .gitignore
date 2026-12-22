@@ -4,13 +4,12 @@ obj/
 /dist/
 /outputs/
 /artifacts/
-SentryHose.json
 *.local.props
 
-# VRAGE3 editor state. Workshop/Content includes required runtime caches.
-/Workshop/.hashescache
-/Workshop/.referencescache
-/Workshop/.startupblobscache
+# VRAGE3 editor state. mods/Sentry's Hose Conveyer/Content includes required runtime caches.
+/mods/Sentry's Hose Conveyer/.hashescache
+/mods/Sentry's Hose Conveyer/.referencescache
+/mods/Sentry's Hose Conveyer/.startupblobscache
 
 # Blender and Python
 *.blend[0-9]*
@@ -30,6 +29,10 @@ TestResults/
 *.bak
 *.swp
 *~
+
+# Intermediate tiles rebuilt by Tools/build.ps1 -Regenerate
+/Assets/Distance[0-9]*.png
+/Assets/Paint[0-9]*.png
 
 # Blender review renders and local field test reports
 /Assets/cradle-*.png

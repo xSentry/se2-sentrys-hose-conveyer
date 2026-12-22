@@ -1,7 +1,7 @@
 """Generate original tileable PBR channels for the reel, ferrule and rubber bellows."""
 import numpy as np, cv2
 from pathlib import Path
-out=Path(__file__).resolve().parents[1]/'Workshop/Assets'
+out=Path(__file__).resolve().parents[1]/"mods/Sentry's Hose Conveyer/Assets"
 rng=np.random.default_rng(83241)
 W,H=4096,512
 y,x=np.mgrid[:H,:W].astype('f')

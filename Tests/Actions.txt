@@ -1,0 +1,10 @@
+2026-12-22 03:24:29.999 - Main Thread ->  [Sentry Hose] QA action t=1080 active=True phase=Stowed focus=False capture=True at=150 states=Connected,Connected,Stowed
+2026-12-22 03:24:39.999 - Main Thread ->  [Sentry Hose] QA action t=1680 active=True phase=Carrying focus=False capture=True at=150 states=Connected,Connected,Carrying
+2026-12-22 03:24:43.008 - Main Thread ->  [Sentry Hose] Backpack connected | J to unclip
+2026-12-22 03:24:43.685 - In-Process Server Thread ->  [Sentry Hose] Backpack supply connected with 3 native resources
+2026-12-22 03:24:45.999 - Main Thread ->  [Sentry Hose] QA action t=2040 active=True phase=Backpack focus=False capture=False at=150 states=Connected,Connected,Backpack
+2026-12-22 03:24:52.003 - Main Thread ->  [Sentry Hose] Hose in hand
+2026-12-22 03:24:53.999 - Main Thread ->  [Sentry Hose] QA action t=2520 active=True phase=Carrying focus=False capture=True at=150 states=Connected,Connected,Carrying
+2026-12-22 03:24:59.999 - Main Thread ->  [Sentry Hose] QA action t=2880 active=True phase=Dropped focus=False capture=False at=150 states=Connected,Connected,Dropped
+2026-12-22 03:25:03.999 - Main Thread ->  [Sentry Hose] QA action t=3120 active=True phase=Retracting focus=False capture=False at=150 states=Connected,Connected,Retracting
+2026-12-22 03:25:07.998 - Main Thread ->  [Sentry Hose] QA action t=3360 active=True phase=Stowed focus=False capture=True at=150 states=Connected,Connected,Stowed

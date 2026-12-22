@@ -1,0 +1,18 @@
+{
+  "$Bundles": {
+    "System.Runtime": "1.0.0.0",
+    "VRage": "4.1.1.97",
+    "Game2": "4.1.1.97"
+  },
+  "$Type": "VRage:Keen.VRage.ContentPipeline.Definitions.PartialDefinitionDiff",
+  "$Value": {
+    "BaseDefinition": "dae3b120-c4b6-421c-bfa5-371448435c82",
+    "PartialDefinitionKind": "Override",
+    "Manipulator": {
+      "LoadingCompletedMessage": "Sentry's Hose Conveyer needs -loadScripts. Add it in Steam Launch Options and restart, or remove the mod.",
+      "ReloadingCompletedMessage": "Sentry's Hose Conveyer needs -loadScripts. Add it in Steam Launch Options and restart, or remove the mod."
+    },
+    "DefinitionType": "Game2:Keen.Game2.Simulation.GameSystems.Saves.SavesConfiguration",
+    "PriorityOverride": false
+  }
+}

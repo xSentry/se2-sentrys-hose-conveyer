@@ -1,0 +1,12 @@
+{
+  "$Bundles": {
+    "System.Runtime": "1.0.0.0",
+    "VRage": "4.1.1.97",
+    "Game2": "4.1.1.97"
+  },
+  "$Type": "Game2:Keen.Game2.Simulation.GameSystems.Saves.SavesConfigurationObjectBuilder",
+  "$Value": {
+    "LoadingCompletedMessage": "Sentry's Hose Conveyer needs -loadScripts. Add it in Steam Launch Options and restart, or remove the mod.",
+    "ReloadingCompletedMessage": "Sentry's Hose Conveyer needs -loadScripts. Add it in Steam Launch Options and restart, or remove the mod."
+  }
+}

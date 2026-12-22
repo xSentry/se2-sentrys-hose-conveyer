@@ -1,0 +1,7 @@
+{
+  "Sentry's Hose Conveyer needs -loadScripts. Add it in Steam Launch Options and restart, or remove the mod.": "Sentry's Hose Conveyer needs -loadScripts. Add it in Steam Launch Options and restart, or remove the mod.",
+  "Hose Connector": "Hose Connector",
+  "Connect inventories across two grids without locking them together. R switches between 25 m and 150 m reels. Both fit 0.5 m conveyor ports. F to grab, F again to attach or drop. F on the yellow switch to rewind.": "Connect inventories across two grids without locking them together. R switches between 25 m and 150 m reels. Both fit 0.5 m conveyor ports. F to grab, F again to attach or drop. F on the yellow switch to rewind.",
+  "Heavy Hose Reel": "Heavy Hose Reel",
+  "150 m heavy hose for large docking connectors only. F to grab, attach or drop. F on the yellow switch to rewind. Cannot connect to a backpack.": "150 m heavy hose for large docking connectors only. F to grab, attach or drop. F on the yellow switch to rewind. Cannot connect to a backpack."
+}

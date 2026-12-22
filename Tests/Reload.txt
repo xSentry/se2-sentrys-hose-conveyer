@@ -1,0 +1,16 @@
+2026-12-22 03:17:36.849 - In-Process Server Thread ->  [Sentry Hose] Configured 3 reel definitions
+2026-12-22 03:17:39.272 - In-Process Server Thread ->  [Sentry Hose] Hose connected  •  150 m
+2026-12-22 03:17:39.273 - In-Process Server Thread ->  [Sentry Hose] Hose connected  •  25 m
+2026-12-22 03:17:42.169 - In-Process Server Thread ->  [Sentry Hose] Reload links=2 visible=2 manual=1 routes=2
+2026-12-22 03:17:44.167 - In-Process Server Thread ->  [Sentry Hose] Reload links=2 visible=2 manual=1 routes=2
+2026-12-22 03:17:46.167 - In-Process Server Thread ->  [Sentry Hose] Reload links=2 visible=2 manual=1 routes=2
+2026-12-22 03:17:48.166 - In-Process Server Thread ->  [Sentry Hose] Reload links=2 visible=2 manual=1 routes=2
+2026-12-22 03:17:50.166 - In-Process Server Thread ->  [Sentry Hose] Reload links=2 visible=2 manual=1 routes=2
+2026-12-22 03:17:52.166 - In-Process Server Thread ->  [Sentry Hose] Reload links=2 visible=2 manual=1 routes=2
+2026-12-22 03:17:54.168 - In-Process Server Thread ->  [Sentry Hose] Reload links=2 visible=2 manual=1 routes=2
+2026-12-22 03:17:56.168 - In-Process Server Thread ->  [Sentry Hose] Reload links=2 visible=2 manual=1 routes=2
+2026-12-22 03:17:58.166 - In-Process Server Thread ->  [Sentry Hose] Reload links=2 visible=2 manual=1 routes=2
+2026-12-22 03:18:00.165 - In-Process Server Thread ->  [Sentry Hose] Reload links=2 visible=2 manual=1 routes=2
+2026-12-22 03:18:02.167 - In-Process Server Thread ->  [Sentry Hose] Reload links=2 visible=2 manual=1 routes=2
+2026-12-22 03:18:04.166 - In-Process Server Thread ->  [Sentry Hose] Reload links=2 visible=2 manual=1 routes=2
+2026-12-22 03:18:06.165 - In-Process Server Thread ->  [Sentry Hose] Reload links=2 visible=2 manual=1 routes=2

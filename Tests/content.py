@@ -1,8 +1,8 @@
-"""Run against the source build or an installed Mods/Sentry Hose folder."""
+"""Run against the source build or an installed Mods/Sentry's Hose Conveyer folder."""
 from pathlib import Path
 import json,sys,uuid
 repo=Path(__file__).resolve().parents[1]
-src=repo/'Workshop'
+src=repo/"mods/Sentry's Hose Conveyer"
 project=Path(sys.argv[1]) if len(sys.argv)>1 else src
 content=project/'Content'
 def load(path): return json.loads(path.read_text(encoding='utf-8-sig'))['$Value']
@@ -12,15 +12,26 @@ def check_ref(a,key,b): assert read(a)[key]==gid(b),(a,key,b)
 defsets=(content/'definitionsets.vrb').read_bytes()
 cache=(content/'contentcache.vrb').read_bytes()
 assert 'World'.encode('utf-16le') in defsets
-assert load(project/'Sentry Hose.vrgproj')['ProjectID']['Guid']=='dbf60043-847a-4cc7-98e9-672d4acf389b'
+manifest=load(project/"Sentry's Hose Conveyer.vrgproj")
+assert manifest['Name']=="Sentry's Hose Conveyer"
+assert manifest['ProjectID']['Guid']=='dbf60043-847a-4cc7-98e9-672d4acf389b'
+assert project.name==manifest['Name'], "SE2 resolves local manifests from their folder name"
 seen=set()
 for path in content.glob('*.def'):
     doc=load(path)
+    if path.name=='HoseHud.def':
+        assert doc['LoadingCompletedMessage']==doc['ReloadingCompletedMessage']
+        assert manifest['Name'] + " needs -loadScripts" in doc['LoadingCompletedMessage']
+        assert doc['LoadingCompletedMessage'] in (project/'Scripts/Simulation/WorldNotifications.cs').read_text()
+        assert 'HoseHud.def'.encode('utf-16le') in cache
+        assert uuid.UUID(load(src/'Assets/HoseHud.partialdef.meta')['AssetID']).bytes_le in defsets
+        assert uuid.UUID(load(src/'Assets/HoseHud.partialdef')['BaseDefinition']).bytes_le in defsets
+        continue
     id=uuid.UUID(doc['Guid'])
     assert id not in seen and id.bytes_le in defsets, path.name
     seen.add(id)
     assert path.read_bytes()==(src/'Content'/path.name).read_bytes()
-assert len(seen)==32 and read('ReelIndicator')['EmissivityMultiplier']==175
+assert len(seen)==33 and read('ReelIndicator')['EmissivityMultiplier']==175
 from struct import unpack_from
 for suffix in ('cm','nr','add'):
     raw=(content/('SentryFinish_'+suffix+'.dds')).read_bytes()
@@ -37,13 +48,13 @@ for size in ('50','150','Heavy'):
     heavy=size=='Heavy'
     kind='HoseHeavyKind' if heavy else 'Hose150Kind'
     group='Hose150Group'
-    assert read(kind)['Name']==('Heavy Hose Connector' if heavy else 'Hose Connector')
+    assert read(kind)['Name']==('Heavy Hose Reel' if heavy else 'Hose Connector')
     assert ('large docking connectors only' if heavy else '25 m and 150 m') in read(kind)['Description']
     block=prefix+'_ConnectorsPowerableBlockDefinition'
-    assert gid(block) in (repo/'Plugin/Bridge.cs').read_text(encoding='utf8')
+    assert gid(block) in (project/'Scripts/Simulation/Bridge.cs').read_text(encoding='utf8')
     if heavy:
-        assert read(kind)['Description'] in (repo/'Plugin/Controls.cs').read_text(encoding='utf8')
-        assert gid(prefix+'_ServerComposition') in (repo/'Plugin/Progression.cs').read_text(encoding='utf8')
+        assert read(kind)['Description'] in (project/'Scripts/Simulation/Controls.cs').read_text(encoding='utf8')
+        assert gid(prefix+'_ServerComposition') in (project/'Scripts/Simulation/Progression.cs').read_text(encoding='utf8')
     check_ref(block,'BlockKind',kind)
     check_ref(block,'Recipe',prefix+'_BlockRecipeDefinition')
     assert read(kind)['BlockGroups'][0]['Value']==gid(group)
@@ -103,6 +114,6 @@ for size in ('50','150','Heavy'):
         assert {gid(block),gid(prefix+'_BlockModelDefinition')} <= refs
     print(read(kind)['Name'], 'OK')
 assert len(icons)==3
-assert not any('.DrawTriangle(' in p.read_text(encoding='utf8') for p in (repo/'Plugin').glob('*.cs'))
-print('32 unique cached definitions, nine native models, 21 FBXs, three icons, all prefab chains and renderer checks passed')
+assert not any('.DrawTriangle(' in p.read_text(encoding='utf8') for p in (project/'Scripts/Simulation').glob('*.cs'))
+print('33 cached definitions and World warning, nine native models, 21 FBXs, three icons, all prefab chains and renderer checks passed')
 

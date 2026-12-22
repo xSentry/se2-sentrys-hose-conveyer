@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>annotations</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../mods/Sentry's Hose Conveyer/Scripts/Simulation/Bellows.cs;../../mods/Sentry's Hose Conveyer/Scripts/Simulation/Cable.cs;../../mods/Sentry's Hose Conveyer/Scripts/Simulation/Hose.cs;../../mods/Sentry's Hose Conveyer/Scripts/Simulation/HoseContacts.cs;../../mods/Sentry's Hose Conveyer/Scripts/Simulation/Route.cs;../../mods/Sentry's Hose Conveyer/Scripts/Simulation/SweepCache.cs;../../mods/Sentry's Hose Conveyer/Scripts/Simulation/Tube.cs" />
+  </ItemGroup>
+</Project>

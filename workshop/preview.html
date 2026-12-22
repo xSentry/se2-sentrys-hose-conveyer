@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Sentry’s Hose Conveyer | Workshop Preview</title>
+  <style>
+    :root {
+      --background: #111820;
+      --panel: #19242f;
+      --line: #394b5b;
+      --text: #f4f1e7;
+      --muted: #becbd6;
+      --accent: #ffca62;
+      font: 100%/1.6 system-ui, sans-serif;
+      color: var(--text);
+      background: var(--background);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    img { display: block; width: 100%; height: auto; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    :where(a, button):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    h1, h2, h3 { margin: 0; line-height: 1.15; }
+    h1 { font-size: clamp(2.15rem, 5vw, 4rem); letter-spacing: -.05em; }
+    h2 { font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.022em; }
+    h3 { font-size: 1.15rem; }
+    p { margin: .75rem 0 0; }
+
+    .frame { width: min(72rem, calc(100% - 2rem)); margin-inline: auto; }
+    .masthead { padding-block: clamp(1.75rem, 6vw, 3.5rem) 1.4rem; }
+    .context { margin: 0 0 .6rem; color: var(--muted); font-size: .875rem; }
+    .skip-link { position: absolute; top: .75rem; left: 1rem; padding: .5rem; background: var(--panel); }
+    .skip-link:not(:focus) { clip-path: inset(50%); }
+
+    .gallery { display: grid; align-items: start; gap: .9rem; }
+    .feature { margin: 0; min-width: 0; background: var(--panel); border: 1px solid var(--line); }
+    .feature img { background: var(--background); }
+    .feature figcaption { padding: .55rem .85rem; color: var(--muted); font-size: .88rem; }
+    .gallery-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr));
+      gap: .55rem;
+    }
+    .gallery-options[hidden] { display: none; }
+    .gallery button {
+      min-height: 44px;
+      min-width: 0;
+      padding: .22rem .22rem .35rem;
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .gallery button span { display: block; padding: .3rem .25rem 0; font-size: .8rem; line-height: 1.25; }
+    .gallery button:hover { color: var(--text); border-color: var(--muted); }
+    .gallery button[aria-pressed="true"] { color: var(--text); border-color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
+
+    nav { margin-block: 1.5rem 1.75rem; border-block: 1px solid var(--line); }
+    nav ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; padding: 0; margin: 0; list-style: none; }
+    nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-size: .9rem; }
+    article { max-width: 48rem; padding-bottom: 4rem; }
+    article p { color: var(--muted); }
+    article strong { color: var(--text); }
+    article > section + section { margin-top: 2rem; padding-top: 1.75rem; border-top: 1px solid var(--line); }
+    article img { margin-top: .8rem; border: 1px solid var(--line); }
+    .tier, .radius { margin: 1.5rem 0 0; }
+    .details { font-size: .92rem; }
+    .radius figcaption { margin-top: .55rem; font-size: .88rem; color: var(--muted); }
+
+    @media (min-width: 54rem) {
+      .gallery { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 1rem; }
+      .gallery-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#description">Skip to description</a>
+  <header class="frame masthead">
+    <p class="context">Space Engineers 2 · Local Workshop preview</p>
+    <h1>Sentry’s Hose Conveyer</h1>
+  </header>
+  <main class="frame">
+    <section class="gallery" aria-label="Workshop gallery">
+      <figure class="feature" id="gallery-feature">
+        <img id="gallery-image" src="media/01-launch-banner.jpg" width="1600" height="900"
+             fetchpriority="high" alt="Heavy hose reel on the launch banner">
+        <figcaption id="gallery-caption" aria-live="polite">Launch banner</figcaption>
+      </figure>
+      <div class="gallery-options" role="group" aria-label="Choose a gallery image" hidden>
+<button type="button" aria-pressed="true" aria-controls="gallery-feature" data-alt="Sentry’s Hose Conveyer — Launch banner"><img src="media/01-launch-banner.jpg" alt="" width="1600" height="900"><span>Launch banner</span></button>
+<button type="button" aria-pressed="false" aria-controls="gallery-feature" data-alt="Sentry’s Hose Conveyer — Compact"><img src="media/02-compact.jpg" alt="" width="1600" height="900"><span>Compact</span></button>
+<button type="button" aria-pressed="false" aria-controls="gallery-feature" data-alt="Sentry’s Hose Conveyer — Industrial"><img src="media/03-industrial.jpg" alt="" width="1600" height="900"><span>Industrial</span></button>
+<button type="button" aria-pressed="false" aria-controls="gallery-feature" data-alt="Sentry’s Hose Conveyer — Heavy"><img src="media/04-heavy.jpg" alt="" width="1600" height="900"><span>Heavy</span></button>
+<button type="button" aria-pressed="false" aria-controls="gallery-feature" data-alt="Sentry’s Hose Conveyer — Port guide"><img src="media/05-port-guide.jpg" alt="" width="1600" height="900"><span>Port guide</span></button>
+      </div>
+    </section>
+
+    <nav aria-label="Description sections">
+      <ul>
+        <li><a href="#description">Description</a></li>
+        <li><a href="#lore">Lore</a></li>
+        <li><a href="#catalog">Catalog</a></li>
+        <li><a href="#using">Using the mod</a></li>
+        <li><a href="#credits">Credits</a></li>
+      </ul>
+    </nav>
+
+    <article aria-labelledby="description">
+<section id="description"><h2>Description</h2>
+<img src="media/01-launch-banner.jpg" alt="Sentry’s Hose Conveyer — Launch banner" loading="lazy">
+<p><em>Issued for vehicles parked just out of reach.</em></p>
+<p>Park your rover where it fits. Pull a hose from the base, snap it onto a free conveyor port and move cargo without lining up two grids. Heading out on foot? Clip a standard hose to your suit for power, oxygen and hydrogen.</p>
+<p><strong>Windows single-player · Requires -loadScripts</strong></p>
+<p><strong>Only run scripts from sources you trust.</strong> The <strong>-loadScripts</strong> launch option applies to the whole game. It allows other enabled mods to run code too. Before turning it on, review every mod enabled in your world. You can inspect this mod’s scripts in <strong>steamapps/workshop/content/1133870/3860932818/Scripts</strong> in your Steam library.</p>
+<p>In Steam, right-click Space Engineers 2, open <strong>Properties → General → Launch Options</strong>, add <strong>-loadScripts</strong> and restart the game.</p>
+</section><section id="lore">
+<h2>The Verdure Night Shift</h2>
+<p><em>One Trip</em></p>
+<p>The fitter on the ore tower came down for a box of bolts. Then she came down for the plates. On her third trip past the workshop window, Sentry put the kettle on.</p>
+<p>“Forgot something?”</p>
+<p>“Which end of the ladder I live at.”</p>
+<p>By midnight he’d bolted a reel from the Gearforge to the stores wall. She took the loose end up with her, clipped it to her pack and drew the rest of the parts straight from stores.</p>
+<p>At dawn the foreman found Sentry at the foot of the tower, looking rather pleased.</p>
+<p>“Has she been down for breakfast?”</p>
+<p>“No.”</p>
+<p>“Sentry, you have to let her take a break.”</p>
+<p>From somewhere above them came the clink of a teaspoon.</p>
+<p>“Could you send the sugar up as well?”</p>
+</section><section id="catalog">
+<h2>The Hose Catalog</h2>
+<h3>Compact</h3>
+<img src="media/02-compact.jpg" alt="Sentry’s Hose Conveyer — Compact" loading="lazy">
+<p>A short run from the garage wall to a scout rover. Leave the big parking bay free for the haulers.</p>
+<p><strong>0.5 m reel · 25 m hose · 0.5 m hatch or backpack</strong></p>
+<h3>Industrial</h3>
+<img src="media/03-industrial.jpg" alt="Sentry’s Hose Conveyer — Industrial" loading="lazy">
+<p>Mount one by the stockpile and take the coupling out to the work site. It fits the same small hatches as the Compact.</p>
+<p><strong>1.5 m reel · 150 m hose · 0.5 m hatch or backpack</strong></p>
+<h3>Heavy</h3>
+<img src="media/04-heavy.jpg" alt="Sentry’s Hose Conveyer — Heavy" loading="lazy">
+<p>For the hauler that takes up half the yard. Aim at the large circular face of a stock connector. Its little side hatch takes a standard hose.</p>
+<p><strong>1.5 m reel · 150 m hose · Large docking ring only</strong></p>
+</section><section id="using">
+<h2>Using the mod</h2>
+<img src="media/05-port-guide.jpg" alt="Sentry’s Hose Conveyer — Port guide" loading="lazy">
+<ul>
+<li>Enable Sentry&#x27;s Hose Conveyer in Manage Mods. Find <strong>Hose Connector</strong> under Movement → Parking. Power both grids and leave the receiving port clear.</li>
+<li>Within 4 m, aim at the coupling and press <strong>F</strong>. Press <strong>F</strong> at a matching port to attach, or in open space to drop. Pick it up again with <strong>F</strong>.</li>
+<li>While carrying a Compact or Industrial hose, press <strong>J</strong> to clip it to your backpack. Use <strong>Ctrl+I</strong> for inventory. Press <strong>J</strong> again to unclip.</li>
+<li>Aim at the reel and hold <strong>Ctrl</strong> for status. Toggle automatic rewind with <strong>Ctrl+F</strong>. Use the yellow switch or <strong>Ctrl+K</strong> to rewind.</li>
+</ul>
+<p>Disconnect before driving away. The hose moves supplies and does not secure the vehicle. Keep a separate connector for mechanical docking.</p>
+<p>Tested on Windows single-player build 4.1.1.97. Multiplayer and dedicated servers are untested.</p>
+</section><section id="credits">
+<h2>Credits</h2>
+<p>Hose models and scripts by xSentry. The gallery shows studio renders of the three reels and a guide to their ports.</p>
+</section>
+    </article>
+  </main>
+  <script>
+    const image = document.querySelector('#gallery-image');
+    const caption = document.querySelector('#gallery-caption');
+    const options = document.querySelector('.gallery-options');
+    let active = options.querySelector('[aria-pressed="true"]');
+
+    for (const choice of options.querySelectorAll('button')) {
+      choice.addEventListener('click', () => {
+        if (choice === active) return;
+        active.setAttribute('aria-pressed', 'false');
+        choice.setAttribute('aria-pressed', 'true');
+        image.src = choice.querySelector('img').src;
+        image.alt = choice.dataset.alt;
+        caption.textContent = choice.querySelector('span').textContent;
+        active = choice;
+      });
+    }
+    options.hidden = false;
+  </script>
+</body>
+</html>

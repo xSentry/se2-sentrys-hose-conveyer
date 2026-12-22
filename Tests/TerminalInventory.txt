@@ -1,0 +1,13 @@
+2026-12-22 10:42:37.736 - In-Process Server Thread ->  [Sentry Hose] INV insert=1
+2026-12-22 10:42:39.732 - Main Thread ->  [Sentry Hose] INV opening dummy=LargeConveyor_Back_01
+2026-12-22 10:42:42.229 - Main Thread ->  [Sentry Hose] INV tick=360 selectedRemote=True filters=2 rows=4 connected=4 remoteRows=4
+2026-12-22 10:42:42.229 - In-Process Server Thread ->  [Sentry Hose] INV server=360 reel=1 ship=0,0,0
+2026-12-22 10:42:44.230 - Main Thread ->  [Sentry Hose] INV names=Cargo Container 7.5 m | Connector 1.5 m | Connector 1.5 m | O2/H2 Generator 5 m
+2026-12-22 10:42:44.230 - Main Thread ->  [Sentry Hose] INV from=Heavy Hose Connector 1.5 m to=Cargo Container 7.5 m
+2026-12-22 10:42:44.265 - Main Thread ->  [Sentry Hose] INV transfer (Success, 1, 1)
+2026-12-22 10:42:46.230 - Main Thread ->  [Sentry Hose] INV tick=600 selectedRemote=True filters=2 rows=4 connected=4 remoteRows=4
+2026-12-22 10:42:46.231 - In-Process Server Thread ->  [Sentry Hose] INV server=600 reel=0 ship=0,1,0
+2026-12-22 10:42:48.261 - Main Thread ->  [Sentry Hose] INV transfer (Success, 1, 1)
+2026-12-22 10:42:50.229 - Main Thread ->  [Sentry Hose] INV tick=840 selectedRemote=True filters=2 rows=4 connected=4 remoteRows=4
+2026-12-22 10:42:50.230 - In-Process Server Thread ->  [Sentry Hose] INV server=840 reel=1 ship=0,0,0
+2026-12-22 10:42:54.327 - Main Thread ->  [Sentry Hose] INV tick=1080 selectedRemote=False filters=1 rows=1 connected=1 remoteRows=0

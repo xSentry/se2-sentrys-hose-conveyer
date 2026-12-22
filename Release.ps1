@@ -1,56 +1,84 @@
+#Requires -Version 7.0
 param(
     [string]$GameDir='D:\SteamLibrary\steamapps\common\SpaceEngineers2\Game2',
     [string]$Output="$env:USERPROFILE\Desktop\Games\SE2",
-    [switch]$UseInstalled
+    [switch]$Regenerate,
+    [switch]$PackageOnly
 )
 $ErrorActionPreference='Stop'
-$folder='se2-sentry-hose-conveyer'
-$install=Join-Path $Output $folder
-$stage=$null
+$check=$null
 Push-Location $PSScriptRoot
 try {
-    if(!$UseInstalled){
-        dotnet build Plugin -c Release "-p:GameDir=$GameDir" "-p:OutputPath=$install"
-        if($LASTEXITCODE){throw 'Build failed'}
-        $legacy=Join-Path $install 'Mods\Sentry Hose\Content\HoseHeavyGroup.def'
-        if((Test-Path -LiteralPath $legacy) -and
-            (Get-Content -LiteralPath $legacy -Raw | ConvertFrom-Json).'$Value'.Guid -eq 'fd88450b-54b6-5a42-a2c3-599651b5c9f3'){
-            Remove-Item -LiteralPath $legacy
+    if($Regenerate){& ./Tools/build.ps1 -Regenerate}
+    $project=(Resolve-Path "mods/Sentry's Hose Conveyer").Path
+    $scripts=Join-Path $project 'Scripts/Simulation'
+    $game=Get-Item (Join-Path $GameDir 'Game2.Game.dll')
+    if($game.VersionInfo.FileVersion -ne '4.1.1.97'){throw 'Recheck the script references and bindings for this SE2 version.'}
+    python Tests/content.py $project
+    if($LASTEXITCODE){throw 'Asset checks failed'}
+    python Tools/workshop.py --check
+    if($LASTEXITCODE){throw 'Workshop previews are out of date'}
+    $files=@(Get-Item "$project/Sentry's Hose Conveyer.vrgproj","$project/thumb.jpg"
+             Get-ChildItem "$project/Content","$project/Scripts" -Recurse -File -Force)
+    $names=@($files | ForEach-Object {[IO.Path]::GetRelativePath($project,$_.FullName).Replace('\','/')})
+    if(Compare-Object (Get-Content Tests/Payload.txt) $names -CaseSensitive){throw 'Review changed payload against Tests/Payload.txt'}
+    if($files | Where-Object {$_.Extension -in '.dll','.exe' -or ($_.Extension -in '.dds','.vrm','.jpg' -and $_.Length -lt 256)}){throw 'Unexpected binaries or missing LFS files'}
+    dotnet run --project Tests/Mechanics -c Release
+    if($LASTEXITCODE){throw 'Hose simulation checks failed'}
+    dotnet run --project Tests/Compiler -c Release "-p:GameDir=$GameDir" -- $GameDir $scripts
+    if($LASTEXITCODE){throw 'Retail script checks failed'}
+    New-Item -ItemType Directory -Force dist | Out-Null
+    $zip=Join-Path $PSScriptRoot 'dist/Sentry-Hose.zip'
+    $stream=[IO.File]::Open($zip,'Create','ReadWrite')
+    try{
+        $archive=[IO.Compression.ZipArchive]::new($stream,'Create')
+        try {
+            foreach($name in ($names | Sort-Object)){
+                $entry=$archive.CreateEntry($name)
+                $entry.LastWriteTime=[DateTimeOffset]::Parse('2026-01-01T00:00:00Z')
+                $inputFile=[IO.File]::OpenRead((Join-Path $project $name))
+                try{
+                    $outputFile=$entry.Open()
+                    try{$inputFile.CopyTo($outputFile)}finally{$outputFile.Dispose()}
+                }finally{$inputFile.Dispose()}
+            }
+        }finally{$archive.Dispose()}
+    }finally{$stream.Dispose()}
+    "$((Get-FileHash $zip).Hash)  Sentry-Hose.zip" | Set-Content "$zip.sha256" -Encoding ascii
+    dotnet run --project Tools/WorkshopUpdate -c Release "-p:GameDir=$GameDir" -- $zip
+    if($LASTEXITCODE){throw 'Offline Workshop package check failed'}
+    $check=[IO.Directory]::CreateTempSubdirectory('SentryRelease-').FullName
+    Expand-Archive -LiteralPath $zip -DestinationPath $check
+    function Test-HoseInstallation([string]$Root) {
+        foreach($name in $names){
+            if((Get-FileHash -LiteralPath "$Root/$name").Hash -ne (Get-FileHash -LiteralPath "$project/$name").Hash){throw "File mismatch $name"}
         }
     }
-    $binary=Join-Path $install 'SentryHose.dll'
-    $version=[Diagnostics.FileVersionInfo]::GetVersionInfo($binary).ProductVersion.Split('+')[0]
-    if([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($binary)) -match 'SpawnSmoke|SaveTest|VisualTrial'){
-        throw 'Diagnostic builds are excluded from release archives'
+    Test-HoseInstallation $check
+    Write-Output "Verified $zip"
+    if($PackageOnly){return}
+    if(Get-Process SpaceEngineers2 -ErrorAction Ignore){throw 'Close the game before installing the verified archive.'}
+    $install=[IO.Path]::GetFullPath((Join-Path $Output 'se2-sentry-hose-conveyer'))
+    if($install -eq $PSScriptRoot -or (Test-Path "$install/.git")){throw 'Installation would overwrite a repository'}
+    $target=Join-Path $install "Mods/Sentry's Hose Conveyer"
+    if((Split-Path $target -Leaf) -cne (Split-Path $project -Leaf)){throw 'SE2 local folder must match the project name'}
+    $backup=Join-Path $Output "Backups/Hose-$([guid]::NewGuid())"
+    New-Item -ItemType Directory -Force "$install/Mods",$backup | Out-Null
+    if(Test-Path $target){
+        if(!(Test-Path -LiteralPath "$target/Sentry's Hose Conveyer.vrgproj") -and !(Test-Path -LiteralPath "$target/Sentry Hose.vrgproj")){throw 'Unexpected project in install directory'}
+        Move-Item -LiteralPath $target -Destination "$backup/Sentry Hose"
     }
-    python Tests/content.py "$install\Mods\Sentry Hose"
-    if($LASTEXITCODE){throw 'Content check failed'}
-    dotnet run --project Tests -c Release
-    if($LASTEXITCODE){throw 'Core tests failed'}
-    dotnet run --project Tests -c Release --no-build -- --ledge
-    if($LASTEXITCODE){throw 'Heavy ledge checks failed'}
-    dotnet run --project RetailChecks -c Release -- $install $GameDir
-    if($LASTEXITCODE){throw 'Retail API check failed'}
-    $stage=New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString()))
-    $target=New-Item -ItemType Directory -Path "$($stage.FullName)\$folder"
-    foreach($pattern in 'Mono.Cecil*.dll','MonoMod*.dll','SentryHose.dll','SentryHose.deps.json','SentryHose.example.json','THIRD-PARTY-NOTICES.txt'){
-        Copy-Item "$install\$pattern" $target.FullName
+    try{
+        Copy-Item -LiteralPath $check -Destination $target -Recurse
+        Test-HoseInstallation $target
+        Copy-Item -LiteralPath README.md,GUIDE.md -Destination $install -Force
+    }catch{
+        if(Test-Path $target){Move-Item -LiteralPath $target -Destination "$backup/incomplete"}
+        if(Test-Path "$backup/Sentry Hose"){Move-Item -LiteralPath "$backup/Sentry Hose" -Destination $target}
+        throw
     }
-    New-Item -ItemType Directory -Path "$($target.FullName)\Mods" |Out-Null
-    Copy-Item -LiteralPath "$install\Mods\Sentry Hose" -Destination "$($target.FullName)\Mods" -Recurse
-    # The compiled .png files are DDS textures. Omit source-only artwork from the player guide.
-    $readme=(Get-Content README.md -Raw -Encoding UTF8) -replace '<img src="Workshop/Assets/[^"]+"[^>]*> ', ''
-    Set-Content "$install\README.md" $readme -Encoding UTF8
-    Copy-Item "$install\README.md" $target.FullName
-    $dist=Join-Path $PSScriptRoot 'dist'
-    New-Item -ItemType Directory -Path $dist -Force | Out-Null
-    $archive=Join-Path $dist "Sentry-Hose-$version.zip"
-    Compress-Archive -LiteralPath $target.FullName -DestinationPath $archive -Force
-    (Get-FileHash $archive).Hash+"  "+[IO.Path]::GetFileName($archive)|Set-Content "$archive.sha256" -Encoding ASCII
-    Get-Item $archive
+    Write-Output "Installed $($names.Count) verified files to $target"
 } finally {
     Pop-Location
-    if ($stage -and $stage.Parent.FullName -eq [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')) {
-        Remove-Item -LiteralPath $stage.FullName -Recurse -Force
-    }
+    if($check){Remove-Item -LiteralPath $check -Recurse -Force}
 }
