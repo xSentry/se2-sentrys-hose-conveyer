@@ -8,7 +8,7 @@ Park your rover where it fits. Pull a hose from the base, snap it onto a free co
 
 **Windows single-player · Requires -loadScripts**
 
-**Only run scripts from sources you trust.** The **-loadScripts** launch option applies to the whole game. It allows other enabled mods to run code too. Before turning it on, review every mod enabled in your world. You can inspect this mod’s scripts in **steamapps/workshop/content/1133870/3860932818/Scripts** in your Steam library.
+**Only run scripts from sources you trust.** The **-loadScripts** launch option applies to the whole game. It allows other enabled mods to run code too. Before turning it on, review every mod enabled in your world. You can [review the scripts for Sentry’s Hose Conveyer on GitHub](https://github.com/xSentry/se2-sentrys-hose-conveyer/tree/9987bea2bcbb62fd5b20fd56512e472c58f2ce81/mods/Sentry%27s%20Hose%20Conveyer/Scripts/Simulation).
 
 In Steam, right-click Space Engineers 2, open **Properties → General → Launch Options**, add **-loadScripts** and restart the game.
 
